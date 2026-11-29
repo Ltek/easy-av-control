@@ -125,6 +125,7 @@ class RunRecorder:
         self._t0 = hass.loop.time()
         self._phase: dict[str, Any] | None = None
         at = dt_util.utcnow()
+        self._at = at
         self.run: dict[str, Any] = {"id": f"{at.strftime('%Y%m%d%H%M%S%f')}-{info.get('room')}", "at": at.isoformat(),
                                     **info, "phases": []}
         self.events: list[dict[str, Any]] = []
@@ -133,6 +134,7 @@ class RunRecorder:
         self._unsub: Any = None
         # What each device's status said during the run, for the time line: see lane()
         self._lanes: list[dict[str, Any]] = []
+        self._locks: list[dict[str, Any]] = []
 
     def event(self, event: str, **data: Any) -> None:
         """One line of the trace: ``event`` is what happened (doing, call, state, warning …)."""
@@ -149,6 +151,7 @@ class RunRecorder:
         @callback
         def _changed(event: Any) -> None:
             self._lane_changed(event.data["entity_id"], event.data.get("new_state"))
+            self._lock_changed(event.data["entity_id"], event.data.get("new_state"))
             new = event.data.get("new_state")
             old = event.data.get("old_state")
             self.event(
@@ -164,15 +167,33 @@ class RunRecorder:
         if self._entities:
             self._unsub = async_track_state_change_event(self._hass, self._entities, _changed)
 
-    def lane(self, device: str, name: str, entity_id: str, read: Any) -> None:
+    def lane(self, device: str, name: str, entity_id: str, read: Any, locks: list[tuple[str, str, Any]] | None = None) -> None:
         """Follow what a device's status says during the run, as segments (start, end, its word for it, and
         the group: on / starting / stopping / off / error / unknown). ``read(state)`` gives (word, group). Call
-        after watch(): the entity is one of the watched ones."""
+        after watch(): the entity is one of the watched ones. ``locks``: (kind, entity, read) for what says the
+        device has locked onto its video or audio: each is marked once, with the time in ms from the start."""
         word, group = read(self._hass.states.get(entity_id))
+        for kind, lock_entity, lock_read in locks or []:
+            lock_word, lock_group = lock_read(self._hass.states.get(lock_entity))
+            self._locks.append(
+                {"device": device, "kind": kind, "entity_id": lock_entity, "_read": lock_read,
+                 "done": lock_group == "on", "value": lock_word,
+                 **({"ms": 0, "already": True} if lock_group == "on" else {})}
+            )
         self._lanes.append(
             {"device": device, "name": name, "entity_id": entity_id, "_read": read,
              "segments": [{"start": 0.0, "value": word, "group": group}]}
         )
+
+    @callback
+    def _lock_changed(self, entity_id: str, state: Any) -> None:
+        """The first time a watched video or audio check says locked, in ms from the start of the run."""
+        for lock in self._locks:
+            if lock["entity_id"] != entity_id or lock["done"] or state is None:
+                continue
+            word, group = lock["_read"](state)
+            if group == "on":
+                lock.update(done=True, value=word, ms=round((state.last_changed - self._at).total_seconds() * 1000))
 
     @callback
     def _lane_changed(self, entity_id: str, state: Any) -> None:
@@ -229,7 +250,14 @@ class RunRecorder:
             segments = lane["segments"]
             for i, seg in enumerate(segments):
                 seg["end"] = segments[i + 1]["start"] if i + 1 < len(segments) else max(end, seg["start"])
-            lanes.append({**{k: v for k, v in lane.items() if k != "_read"}, "sent": sent_at(self.events, lane["device"])})
+            locks = [
+                {k: v for k, v in lock.items() if k not in ("_read", "done", "device")}
+                for lock in self._locks
+                if lock["device"] == lane["device"] and "ms" in lock
+            ]
+            lanes.append(
+                {**{k: v for k, v in lane.items() if k != "_read"}, "sent": sent_at(self.events, lane["device"]), "locks": locks}
+            )
         if lanes:
             self.run["lanes"] = lanes
         trace = {
@@ -285,7 +313,32 @@ def ws_history_entities(hass: HomeAssistant, connection: websocket_api.ActiveCon
     connection.send_result(msg["id"], {"rooms": rooms})
 
 
-def lanes_from_trace(run: dict[str, Any], trace: dict[str, Any], devices: list[tuple[str, str, str, Any]]) -> list[dict[str, Any]]:
+def locks_from_trace(trace: dict[str, Any], specs: list[tuple[str, str, Any]]) -> list[dict[str, Any]]:
+    """When each video / audio check first said locked, from a trace: (kind, entity, read). The trace has its
+    times to a tenth of a second, so these are approximate."""
+    from types import SimpleNamespace
+
+    out = []
+    for kind, entity_id, read in specs:
+        start = (trace.get("start") or {}).get(entity_id)
+        if start is not None and start.get("state") is not None:
+            word, group = read(SimpleNamespace(state=start["state"], attributes=start.get("attributes") or {}))
+            if group == "on":
+                out.append({"kind": kind, "entity_id": entity_id, "value": word, "ms": 0, "already": True, "approx": True})
+                continue
+        for event in trace.get("events") or []:
+            if event.get("event") != "state" or event.get("entity_id") != entity_id or event.get("new") is None:
+                continue
+            word, group = read(SimpleNamespace(state=event["new"], attributes=event.get("attributes") or {}))
+            if group == "on":
+                out.append({"kind": kind, "entity_id": entity_id, "value": word, "ms": round(float(event.get("t") or 0) * 1000), "approx": True})
+                break
+    return out
+
+
+def lanes_from_trace(
+    run: dict[str, Any], trace: dict[str, Any], devices: list[tuple[str, str, str, Any, list[tuple[str, str, Any]]]]
+) -> list[dict[str, Any]]:
     """The lanes of a run kept before the lanes were recorded, rebuilt from its trace: the entities' states at
     the start and every state change after. ``devices``: (device id, name, status entity, read) as lane()."""
     from types import SimpleNamespace
@@ -297,7 +350,7 @@ def lanes_from_trace(run: dict[str, Any], trace: dict[str, Any], devices: list[t
 
     end = float(run.get("seconds") or 0)
     lanes = []
-    for device, name, entity_id, read in devices:
+    for device, name, entity_id, read, lock_specs in devices:
         start = (trace.get("start") or {}).get(entity_id)
         if start is None and not any(e.get("entity_id") == entity_id for e in trace.get("events") or []):
             continue
@@ -313,7 +366,7 @@ def lanes_from_trace(run: dict[str, Any], trace: dict[str, Any], devices: list[t
         for i, seg in enumerate(segments):
             seg["end"] = segments[i + 1]["start"] if i + 1 < len(segments) else max(end, seg["start"])
         lanes.append({"device": device, "name": name, "entity_id": entity_id, "segments": segments,
-                      "sent": sent_at(trace.get("events") or [], device)})
+                      "sent": sent_at(trace.get("events") or [], device), "locks": locks_from_trace(trace, lock_specs)})
     return lanes
 
 
@@ -322,13 +375,14 @@ def rebuild_lanes(hass: HomeAssistant, history: History) -> int:
     """Give the runs kept before the lanes existed their lanes, from their traces (the last ``MAX_TRACES`` runs
     have one), using the devices as they are configured now. A run without a trace, or whose room or devices are
     gone, keeps its bars. Returns how many runs were changed."""
+    from .device_state import lock_reader
     from .websocket import _coordinators
 
     changed = 0
     for run in history.runs:
         trace = history.traces.get(run.get("id", ""))
         # Lanes from build .35 have no "sent" (when the device was switched on): they are made again
-        if trace is None or (run.get("lanes") is not None and all("sent" in lane for lane in run["lanes"])):
+        if trace is None or (run.get("lanes") is not None and all("sent" in lane and "locks" in lane for lane in run["lanes"])):
             continue
         coordinator = next((c for c in _coordinators(hass) if run.get("room") in c.rooms), None)
         room = coordinator.rooms.get(run.get("room")) if coordinator is not None else None
@@ -345,7 +399,8 @@ def rebuild_lanes(hass: HomeAssistant, history: History) -> int:
                 if source is not None:
                     devices.append(
                         (device_id, coordinator.device_name(device), source.entity_id,
-                         lambda st, src=source: (src.value(st) or (st.state if st is not None else "unknown"), src.group(st)))
+                         lambda st, src=source: (src.value(st) or (st.state if st is not None else "unknown"), src.group(st)),
+                         [(kind, lock.entity_id, lock_reader(lock)) for kind, lock in coordinator.lock_sources(device)])
                     )
         lanes = lanes_from_trace(run, trace, devices)
         run["lanes"] = lanes     # an empty list: looked at, nothing to show (not tried again)

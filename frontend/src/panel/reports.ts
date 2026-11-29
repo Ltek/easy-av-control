@@ -15,11 +15,13 @@ import {
   laneColor,
   laneOnAt,
   laneTook,
+  lockTime,
   runGroups,
   runOk,
   stats,
   type DeviceEvent,
   type Lane,
+  type LaneLock,
   type Run,
   type Stats,
 } from "./reports-model";
@@ -290,6 +292,8 @@ export class EasyAvControlReports extends LitElement {
               ${(["off", "standby", "busy", "idle", "on"] as const).map(
                 (c) => html`<span class="key"><i class="swatch c-${c}"></i>${this._t(`rep.lane_${c}`)}</span>`,
               )}
+              <span class="key"><i class="swatch mark-video"></i>${this._t("rep.lock_video")}</span>
+              <span class="key"><i class="swatch mark-audio"></i>${this._t("rep.lock_audio")}</span>
             </div>
             ${lanes.map((lane) => this._renderLane(lane, total))}
             ${this._axis(total)}`
@@ -316,27 +320,45 @@ export class EasyAvControlReports extends LitElement {
     const took = laneTook(lane);
     const on = laneOnAt(lane);
     const label = took !== null ? duration(took) : lane.sent === null && on !== null ? this._t("rep.lane_on_already") : "–";
-    return html`<div class="phase lane">
+    const locks = lane.locks ?? [];
+    return html`<div class="phase lane ${locks.length ? "has-locks" : ""}">
       <span class="phase-name" title=${lane.entity_id}>${lane.name}</span>
-      <span class="track lane-track"
-        >${lane.segments.map((seg) => {
-          const color = laneColor(seg.value, seg.group);
-          const width = ((seg.end - seg.start) / total) * 100;
-          return html`<span
-            class="seg c-${color}"
-            style="left:${(seg.start / total) * 100}%;width:${Math.max(0.4, width)}%"
-            title=${`${seg.value}: ${duration(seg.start)} – ${duration(seg.end)} (${duration(seg.end - seg.start)})`}
-          ></span>`;
-        })}${lane.sent !== null && lane.sent !== undefined
-          ? html`<span
-              class="sent"
-              style="left:${(lane.sent / total) * 100}%"
-              title=${this._t("rep.sent_at", { time: duration(lane.sent) })}
-            ></span>`
-          : nothing}</span
-      >
+      <span class="lane-wrap">
+        <span class="track lane-track"
+          >${lane.segments.map((seg) => {
+            const color = laneColor(seg.value, seg.group);
+            const width = ((seg.end - seg.start) / total) * 100;
+            return html`<span
+              class="seg c-${color}"
+              style="left:${(seg.start / total) * 100}%;width:${Math.max(0.4, width)}%"
+              title=${`${seg.value}: ${duration(seg.start)} – ${duration(seg.end)} (${duration(seg.end - seg.start)})`}
+            ></span>`;
+          })}${lane.sent !== null && lane.sent !== undefined
+            ? html`<span
+                class="sent"
+                style="left:${(lane.sent / total) * 100}%"
+                title=${this._t("rep.sent_at", { time: duration(lane.sent) })}
+              ></span>`
+            : nothing}</span
+        >
+        ${locks.map((lock) => this._renderLock(lock, total))}
+      </span>
       <span class="phase-time" title=${this._t("rep.took")}>${label}</span>
     </div>`;
+  }
+
+  /** A marker where a device locked onto its video or audio, with the time in ms from the start of the run. */
+  private _renderLock(lock: LaneLock, total: number): TemplateResult {
+    const pct = Math.min(100, Math.max(0, (lock.ms / 1000 / total) * 100));
+    const side = pct > 80 ? "right" : pct < 12 ? "left" : "mid";
+    const time = lockTime(lock, this.hass?.language, this._t("rep.lock_before"));
+    return html`<span
+      class="lock mark-${lock.kind} ${side}"
+      style="left:${pct}%"
+      title=${`${this._t(`rep.lock_${lock.kind}`)}: ${lock.value} (${lock.entity_id})`}
+    >
+      <span class="lock-label">${this._t(`rep.lock_${lock.kind}_short`)} ${time}</span>
+    </span>`;
   }
 
   /** 0, the middle and the end of the time line. */
@@ -700,7 +722,60 @@ export class EasyAvControlReports extends LitElement {
         border-radius: 3px;
         display: inline-block;
       }
+      .lane-wrap {
+        position: relative;
+        display: block;
+      }
+      .phase.lane.has-locks {
+        margin-top: 12px;
+      }
+      .lock {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        width: 3px;
+        margin-left: -1px;
+        border-radius: 1px;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+      }
+      .lock .lock-label {
+        position: absolute;
+        bottom: 100%;
+        margin-bottom: 1px;
+        white-space: nowrap;
+        font-size: 10px;
+        line-height: 1;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        font-variant-numeric: tabular-nums;
+      }
+      .lock.mid .lock-label {
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .lock.left .lock-label {
+        left: -1px;
+      }
+      .lock.right .lock-label {
+        right: -1px;
+      }
+      .mark-video {
+        background: #00e5ff;
+      }
+      .mark-audio {
+        background: #e040fb;
+      }
+      .lock.mark-video .lock-label {
+        border-bottom: 2px solid #00e5ff;
+      }
+      .lock.mark-audio .lock-label {
+        border-bottom: 2px solid #e040fb;
+      }
       .lane-track {
+        display: block;
+        width: 100%;
         height: 14px;
         overflow: hidden;
       }

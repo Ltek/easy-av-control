@@ -203,7 +203,9 @@ from .device_state import (
     describe_failure,
     effective_source,
     failure_action,
+    lock_reader,
     picture_source,
+    signal_source,
     wait_mode,
 )
 from .device_timings import MAX_SAMPLES, add_sample, is_slow, typical
@@ -1461,6 +1463,17 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # Device states (device_state.py)
     # ------------------------------------------------------------------
 
+    def lock_sources(self, device: dict[str, Any]) -> list[tuple[str, StateSource]]:
+        """What says a device has locked onto its video (``video``: its profile's picture check) and its audio
+        (``audio``: the signal check): the Reports time line marks when each did."""
+        out: list[tuple[str, StateSource]] = []
+        with contextlib.suppress(Exception):
+            if (picture := picture_source(self.hass, self.profiles, device)) is not None:
+                out.append(("video", picture[0]))
+            if (signal := signal_source(self.hass, self.profiles, device)) is not None:
+                out.append(("audio", signal[0]))
+        return out
+
     def state_source(self, device: dict[str, Any]) -> StateSource | None:
         """What says a device is on (its profile, or set by hand), or None for fixed times only."""
         return effective_source(self.hass, self.profiles, device)
@@ -1778,8 +1791,8 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             with contextlib.suppress(Exception):
                 if (source := self.state_source(device)) is not None:
                     out.add(source.entity_id)
-                if (picture := picture_source(self.hass, self.profiles, device)) is not None:
-                    out.add(picture[0].entity_id)
+                for _kind, lock in self.lock_sources(device):
+                    out.add(lock.entity_id)
         for activity in room[CONF_ACTIVITIES].values():
             for check in activity.get(CONF_CHECKS) or []:
                 if check.get(CONF_ENTITY_ID):
@@ -1828,6 +1841,8 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     add(source.entity_id, "status", device=device_id)
                 if (picture := picture_source(self.hass, self.profiles, device)) is not None:
                     add(picture[0].entity_id, "picture", device=device_id)
+                if (signal := signal_source(self.hass, self.profiles, device)) is not None:
+                    add(signal[0].entity_id, "signal", device=device_id)
         for activity_id, activity in room[CONF_ACTIVITIES].items():
             for check in activity.get(CONF_CHECKS) or []:
                 add(check.get(CONF_ENTITY_ID), "check", activity=activity_id, device=check[CONF_DEVICE])
@@ -1856,6 +1871,7 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 recorder.lane(
                     device_id, self._device_name(device), source.entity_id,
                     lambda st, src=source: (src.value(st) or (st.state if st is not None else "unknown"), src.group(st)),
+                    locks=[(kind, lock.entity_id, lock_reader(lock)) for kind, lock in self.lock_sources(device)],
                 )
         recorder.event("begin", mode=mode, activity=activity_id, **({"from": previous} if previous else {}))
         return recorder

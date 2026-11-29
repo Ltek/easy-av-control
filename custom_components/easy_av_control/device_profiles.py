@@ -11,6 +11,7 @@ A profile answers, for a device entity:
   the device is on while that entity is available (a Lumagen's sensors are unavailable in standby).
 - **companions**: its remote entity and key names, power outlet switch, settings for the card.
 - **picture**: an optional "is there a picture" check (Lumagen ``Active Video``).
+- **signal**: the same for the audio (StormAudio: the stream type says what is playing); Reports marks when it locked.
 - **timeouts, debounce, order**: how long to wait, how long a state must hold, and where the device goes in an
   activity's power-on order (early / middle / late).
 - **roles**: which jobs the integration does for a device several integrations cover (a TV with PiPup, ADB and
@@ -133,6 +134,8 @@ PROFILE_SCHEMA = vol.Schema(
         vol.Optional("power_switch"): MATCHER_SCHEMA,
         vol.Optional("settings", default=list): [MATCHER_SCHEMA],
         vol.Optional("picture"): PICTURE_SCHEMA,
+        # The same kind of check for the audio: when the device has locked onto a stream (StormAudio: Stream Type)
+        vol.Optional("signal"): PICTURE_SCHEMA,
         vol.Optional("timeouts", default=dict): vol.Schema(
             {vol.Optional(GROUP_ON): _SECONDS, vol.Optional(GROUP_OFF): _SECONDS}
         ),
@@ -294,6 +297,7 @@ class Resolved:
     power_switch: str | None = None
     settings: list[str] = field(default_factory=list)
     picture_entity: str | None = None
+    signal_entity: str | None = None
 
     @property
     def has_indicator(self) -> bool:
@@ -323,6 +327,8 @@ def resolve(hass: HomeAssistant, profile: Profile, entity_id: str) -> Resolved:
     resolved.settings = [s for m in data["settings"] if (s := _find(entries, m)) is not None]
     if (picture := data.get("picture")) is not None:
         resolved.picture_entity = _find(entries, picture["entity"])
+    if (signal := data.get("signal")) is not None:
+        resolved.signal_entity = _find(entries, signal["entity"])
     return resolved
 
 

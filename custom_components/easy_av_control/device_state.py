@@ -104,6 +104,11 @@ class StateSource:
         return self.group(state), self.value(state)
 
 
+def lock_reader(source: StateSource) -> Any:
+    """(the device's word, group) of a state, for the lock markers of the Reports time line: group "on" = locked."""
+    return lambda st: (source.value(st) or (st.state if st is not None else "unknown"), source.group(st))
+
+
 def effective_source(
     hass: HomeAssistant, profiles: dict[str, Profile], device: dict[str, Any]
 ) -> StateSource | None:
@@ -136,22 +141,37 @@ def effective_source(
     )
 
 
+def _block_source(
+    hass: HomeAssistant, profiles: dict[str, Profile], device: dict[str, Any], key: str
+) -> tuple[StateSource, float] | None:
+    """A profile's ``picture`` or ``signal`` block as a state source, with its timeout; or None."""
+    profile = profile_for_device(hass, profiles, device)
+    if profile is None or (block := profile.data.get(key)) is None:
+        return None
+    resolved = resolve(hass, profile, device[CONF_ENTITY_ID])
+    entity = resolved.picture_entity if key == "picture" else resolved.signal_entity
+    if entity is None:
+        return None
+    indicator: dict[str, Any] = (
+        {"on": list(block["ok"]), "off": list(block["fail"])} if block["ok"] else {"on_unless": list(block["fail"])}
+    )
+    if block.get("attribute"):
+        indicator[CONF_ATTRIBUTE] = block["attribute"]
+    return StateSource(entity, indicator, debounce=block["debounce"], profile_id=profile.id), block["timeout"]
+
+
 def picture_source(
     hass: HomeAssistant, profiles: dict[str, Profile], device: dict[str, Any]
 ) -> tuple[StateSource, float] | None:
     """The device's picture check (its profile's ``picture``) as a state source, with its timeout; or None."""
-    profile = profile_for_device(hass, profiles, device)
-    if profile is None or (picture := profile.data.get("picture")) is None:
-        return None
-    entity = resolve(hass, profile, device[CONF_ENTITY_ID]).picture_entity
-    if entity is None:
-        return None
-    indicator: dict[str, Any] = (
-        {"on": list(picture["ok"]), "off": list(picture["fail"])} if picture["ok"] else {"on_unless": list(picture["fail"])}
-    )
-    if picture.get("attribute"):
-        indicator[CONF_ATTRIBUTE] = picture["attribute"]
-    return StateSource(entity, indicator, debounce=picture["debounce"], profile_id=profile.id), picture["timeout"]
+    return _block_source(hass, profiles, device, "picture")
+
+
+def signal_source(
+    hass: HomeAssistant, profiles: dict[str, Profile], device: dict[str, Any]
+) -> tuple[StateSource, float] | None:
+    """The device's audio signal (its profile's ``signal``) as a state source, with its timeout; or None."""
+    return _block_source(hass, profiles, device, "signal")
 
 
 def check_source(

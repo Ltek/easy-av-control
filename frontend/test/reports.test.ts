@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { deviation, duration, laneColor, laneOnAt, laneTook, runGroups, stats, type Lane, type Run } from "../src/panel/reports-model";
+import { deviation, duration, laneColor, laneOnAt, laneTook, lockTime, runGroups, stats, type Lane, type Run } from "../src/panel/reports-model";
 
 test("stats use only the good times; failures are counted", () => {
   const s = stats([
@@ -72,4 +72,12 @@ test("the time a device took is from switching it on until its status said on, n
   delete old.sent;
   assert.equal(laneTook(old), null, "a lane recorded without when it was switched on");
   assert.equal(laneTook({ ...jvc, segments: jvc.segments.slice(0, 2) }), null, "never said on");
+});
+
+test("a lock marker says the time in ms from the start of the run", () => {
+  const lock = { kind: "video" as const, ms: 37412, value: "4k_4096_24", entity_id: "sensor.jvc_source_display" };
+  assert.equal(lockTime(lock, "en"), "37,412 ms");
+  assert.equal(lockTime({ ...lock, approx: true }, "en"), "~37,412 ms", "a time from an old trace is to a tenth of a second");
+  assert.equal(lockTime({ ...lock, ms: 0, already: true }, "en", "before the run"), "before the run");
+  assert.equal(lockTime({ ...lock, ms: 812 }, "en"), "812 ms");
 });

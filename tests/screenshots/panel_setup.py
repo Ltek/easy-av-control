@@ -113,8 +113,16 @@ def demo_history():
                              {"start": mid, "end": last, "value": "idle", "group": "on"}]
                 else:
                     segs.append({"start": round(went_on, 1), "end": last, "value": on_word, "group": "on"})
+            # When it locked onto its video (the projector) or audio (the receiver): ms from the start of the run
+            locks = []
+            if "result" not in ph and ph["device"] == "projector":
+                locks.append({"kind": "video", "ms": round(went_on * 1000) + 187, "value": "4k_4096_24",
+                              "entity_id": "sensor.projector_source_display"})
+            if "result" not in ph and ph["device"] == "av_receiver":
+                locks.append({"kind": "audio", "ms": round(went_on * 1000) + 3412, "value": "Dolby Atmos",
+                              "entity_id": "sensor.av_receiver_stream_type"})
             lanes.append({"device": ph["device"], "name": ph["name"], "entity_id": f"media_player.{ph['device']}",
-                          "sent": round(ph["start"], 1),
+                          "sent": round(ph["start"], 1), "locks": locks,
                           "segments": [x for x in segs if x["end"] > x["start"]]})
         runs.append({"at": at.isoformat(), "room": "living_room", "room_name": "Living room", "activity": activity,
                      "activity_name": label, "mode": "start", "seconds": round(t, 1), "phases": phases, "lanes": lanes,

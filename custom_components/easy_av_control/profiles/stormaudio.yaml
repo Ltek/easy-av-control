@@ -16,3 +16,10 @@ timeouts: {"on": 90, "off": 60}
 debounce: 2
 order: middle
 roles: {power: 1, now_playing: 2, turn_off: 1}
+# When the processor has locked onto an audio stream: its Stream Type sensor says what is playing. The words for
+# "nothing" are a guess (not seen on a real unit yet): the marker on the Reports time line shows what it read.
+signal:
+  entity: {domain: sensor, unique_id_suffix: _stream_type}
+  fail: ["None", "none", "NONE", "--", "N/A", "No signal", "no signal", "No Signal"]
+  debounce: 1
+  timeout: 30

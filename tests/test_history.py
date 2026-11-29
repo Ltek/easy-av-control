@@ -90,6 +90,21 @@ async def test_runs_from_before_the_lanes_get_them_from_their_trace(hass: HomeAs
     assert [s["group"] for s in rebuilt["onkyo"]["segments"]] == [s["group"] for s in recorded[0]["segments"]]
     assert [s["value"] for s in rebuilt["onkyo"]["segments"]] == [s["value"] for s in recorded[0]["segments"]]
     assert rebuild_lanes(hass, history) == 0, "done once"
+    # The markers of a lock, from a trace (to a tenth of a second): the first state that counts as locked
+    from custom_components.easy_av_control.history import locks_from_trace
+
+    trace = {"start": {"sensor.pic": {"state": "no_signal", "attributes": {}}},
+             "events": [{"t": 0.2, "event": "state", "entity_id": "sensor.pic", "new": "unknown", "attributes": {}},
+                        {"t": 37.4, "event": "state", "entity_id": "sensor.pic", "new": "4k_4096_24", "attributes": {}},
+                        {"t": 40.0, "event": "state", "entity_id": "sensor.pic", "new": "1080p24", "attributes": {}}]}
+
+    def read(st):
+        return st.state, ("on" if st.state not in ("no_signal", "unknown") else "off")
+
+    assert locks_from_trace(trace, [("video", "sensor.pic", read)]) == [
+        {"kind": "video", "entity_id": "sensor.pic", "value": "4k_4096_24", "ms": 37400, "approx": True}]
+    trace["start"]["sensor.pic"]["state"] = "1080p24"
+    assert locks_from_trace(trace, [("video", "sensor.pic", read)])[0]["already"] is True
     # Lanes from build .35 had no "sent": they are made again from the trace
     for lane in run["lanes"]:
         del lane["sent"]

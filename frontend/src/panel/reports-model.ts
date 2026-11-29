@@ -17,6 +17,18 @@ export interface LaneSegment {
   value: string;
   group: string;
 }
+/** When a device locked onto its video or audio signal: ms from the start of the run. */
+export interface LaneLock {
+  kind: "video" | "audio";
+  ms: number;
+  value: string;
+  entity_id: string;
+  /** It had locked before the run began (the device was on already) */
+  already?: boolean;
+  /** From a trace of a run recorded before the markers: the time is to a tenth of a second */
+  approx?: boolean;
+}
+
 export interface Lane {
   device: string;
   name: string;
@@ -24,6 +36,7 @@ export interface Lane {
   segments: LaneSegment[];
   /** When the run switched the device on (seconds into the run); null: it was on already. Missing in lanes of build .35. */
   sent?: number | null;
+  locks?: LaneLock[];
 }
 
 export type LaneColor = "off" | "standby" | "busy" | "idle" | "on" | "error" | "unavailable";
@@ -54,6 +67,12 @@ export function laneColor(value: string | null | undefined, group: string | null
     default:
       return "unavailable";
   }
+}
+
+/** "37,412 ms" (with a ~ when it is only known to a tenth of a second); "before the run" when it had locked already. */
+export function lockTime(lock: LaneLock, locale = "en", already = "before the run"): string {
+  if (lock.already) return already;
+  return `${lock.approx ? "~" : ""}${lock.ms.toLocaleString(locale)} ms`;
 }
 
 /** When a lane first said "on" (seconds into the run), or null. */

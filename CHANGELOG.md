@@ -1,5 +1,20 @@
 # Changelog
 
+## v2026.11.28.40
+
+**Added**
+- **Markers for when a device locked onto its video and audio**, on the run's time line in Reports: a cyan marker
+  for video and a magenta one for audio, each with the time in milliseconds from the start of the run (for example
+  "Video 37,412 ms"). Video is the device's picture check (the JVC's Source Display showing a resolution, the
+  Lumagen's input video status saying Active Video); a marker is placed the first time it says so. Hover a marker for
+  the value it read. A device that had locked before the run began says "before the run", and a run that has no marker
+  for a device simply had no lock in it (the Lumagen's input stayed on No Source).
+- **Audio** is new in the profiles: a ``signal`` block like ``picture``. The StormAudio profile watches its Stream
+  Type sensor. The words it shows for "no stream" have not been seen on a real unit, so the list in the profile is a
+  guess (None, --, N/A …): the marker's tooltip shows what it read, and the next export has the sensor's states.
+- Runs from before the markers get them from their trace (to a tenth of a second, shown with ~) the first time Reports
+  opens, for the last 30 runs.
+
 ## v2026.11.28.39
 
 **Fixed**

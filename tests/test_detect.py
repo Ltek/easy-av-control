@@ -425,6 +425,41 @@ async def test_checks_are_timed_from_switching_the_device_on(hass: HomeAssistant
     assert failed["result"] != "ok" and failed["value"] == "none"
 
 
+async def test_a_run_marks_when_video_and_audio_locked(hass: HomeAssistant, home):
+    """Reports: ms from the start of the run until the picture (video) and the signal (audio) first said locked."""
+    from custom_components.easy_av_control.history import history_of
+
+    library = await async_get_library(hass)
+    lumagen = dict(library.builtin["lumagen"].raw)
+    # A profile with an audio signal as well: here the same sensor stands in for both
+    lumagen.update(id="lumagen_fast", picture={**lumagen["picture"], "debounce": 0.05, "timeout": 1},
+                   signal={**lumagen["picture"], "debounce": 0.05, "timeout": 1})
+    await library.async_save(lumagen)
+    hass.states.async_set(home["lum_video"], "No Source")
+    devices = Devices(hass)
+    data = {"rooms": {"kino": {"name": "Kino",
+                               "devices": {"lum": {"entity_id": home["lum"], "name": "Lumagen",
+                                                   "state_source": {"on": ["on"], "off": ["off"]}}},
+                               "activities": {"movie": {"name": "Movie", "devices": ["lum"], "checks": []}}}}}
+    coordinator = await setup(hass, devices, data)
+
+    async def picture():
+        await asyncio.sleep(0.3)
+        hass.states.async_set(home["lum_video"], "Active Video")
+
+    task = asyncio.ensure_future(picture())
+    await coordinator.async_start_activity("kino", "movie")
+    await task
+    await hass.async_block_till_done()
+    [run] = [r for r in history_of(hass).runs if r["mode"] == "start"]
+    [lane] = [lane for lane in run["lanes"] if lane["device"] == "lum"]
+    locks = {lock["kind"]: lock for lock in lane["locks"]}
+    assert set(locks) == {"video", "audio"}, lane["locks"]
+    assert 250 <= locks["video"]["ms"] <= 700 and locks["video"]["value"] == "Active Video", locks
+    assert locks["audio"]["entity_id"] == locks["video"]["entity_id"] == home["lum_video"]
+    assert "already" not in locks["video"] and "approx" not in locks["video"]
+
+
 async def test_old_picture_steps_become_checks(hass: HomeAssistant):
     """Configs from before 2026.11.21.12: a wait_picture step is moved to the checks, the rest stays."""
     from custom_components.easy_av_control.migration import migrate_checks
