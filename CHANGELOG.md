@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.11.28.39
+
+**Fixed**
+- **The Lumagen's lane time was 0.2 s too long** (8.2 s, where its status said on at 8.2 s after being switched on
+  at 0.2 s, so 8.0 s). Its sensor says "unknown" for a moment as it comes up, which counts as on for that device,
+  but the lane drew it as unavailable and timed from the next word. A state of "unknown" is now coloured by what
+  the profile makes of it.
+
 ## v2026.11.28.38
 
 **Fixed**

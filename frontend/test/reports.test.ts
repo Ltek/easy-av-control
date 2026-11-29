@@ -43,6 +43,8 @@ test("a status is coloured: off red, standby grey, warming yellow, idle blue, on
   assert.equal(laneColor("error", "error"), "error");
   assert.equal(laneColor("unavailable", "off"), "unavailable");
   assert.equal(laneColor(null, "unknown"), "unavailable");
+  assert.equal(laneColor("unknown", "on"), "on", "the Lumagen's sensor right after it is available");
+  assert.equal(laneColor("unknown", "unknown"), "unavailable");
 });
 
 test("the time a device took is from switching it on until its status said on, not from the run's start", () => {

@@ -35,7 +35,10 @@ export type LaneColor = "off" | "standby" | "busy" | "idle" | "on" | "error" | "
  */
 export function laneColor(value: string | null | undefined, group: string | null | undefined): LaneColor {
   const word = String(value ?? "").trim().toLowerCase();
-  if (word === "unavailable" || word === "unknown" || word === "") return "unavailable";
+  if (word === "unavailable" || word === "") return "unavailable";
+  // "unknown" is a state like any other, unless the profile counts the device as on while it is available (the
+  // Lumagen's sensor says "unknown" for a moment as it comes up, and that is on)
+  if (word === "unknown") return group === "on" ? "on" : "unavailable";
   if (word === "standby") return "standby";
   if (word === "idle") return "idle";
   switch (group) {
