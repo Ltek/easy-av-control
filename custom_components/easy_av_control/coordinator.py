@@ -433,6 +433,8 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._lists: dict[str, dict[str, list[str]]] = {a: {} for a in _REMEMBERED_LISTS}
         self._unsub_sources: CALLBACK_TYPE | None = None
         self._unsub_started_by: CALLBACK_TYPE | None = None
+        # The last run of each room, still waiting for a video or audio lock (history.py)
+        self._recorders: dict[str, RunRecorder] = {}
         # Room -> the Started by change that sent its next command, for its run's trace
         self._triggered: dict[str, dict[str, str]] = {}
         self.monitor = Monitor(self)
@@ -696,6 +698,9 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         async_dispatcher_send(self.hass, SIGNAL_ROOMS_UPDATED)
 
     async def async_shutdown(self) -> None:
+        for recorder in self._recorders.values():
+            recorder.stop_tail()
+        self._recorders.clear()
         """Cancel running work when the entry unloads."""
         if self._unsub_sources is not None:
             self._unsub_sources()
@@ -1858,6 +1863,10 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _recorder(self, room_id: str, activity_id: str, mode: str, previous: str | None) -> RunRecorder:
         room = self.rooms[room_id]
         recorder = self._new_recorder(room_id, room, activity_id, mode, previous)
+        # The room's next run: the previous one stops waiting for its late locks
+        if (old := self._recorders.get(room_id)) is not None:
+            old.stop_tail()
+        self._recorders[room_id] = recorder
         recorder.watch(self._room_entities(room_id), lambda e: not self._entity_unavailable(e))
         # What each of the activity's devices says during the run, for the colours of the time line
         activity = room[CONF_ACTIVITIES].get(activity_id) or {}

@@ -460,6 +460,68 @@ async def test_a_run_marks_when_video_and_audio_locked(hass: HomeAssistant, home
     assert "already" not in locks["video"] and "approx" not in locks["video"]
 
 
+async def test_a_lock_after_the_run_ended_is_added_to_it(hass: HomeAssistant, home):
+    """The picture arrives after the run is over: its marker is still added, with a time longer than the run."""
+    from custom_components.easy_av_control.history import history_of
+
+    library = await async_get_library(hass)
+    lumagen = dict(library.builtin["lumagen"].raw)
+    lumagen.update(id="lumagen_fast", picture={**lumagen["picture"], "debounce": 0.05, "timeout": 1})
+    await library.async_save(lumagen)
+    hass.states.async_set(home["lum_video"], "No Source")
+    devices = Devices(hass)
+    data = {"rooms": {"kino": {"name": "Kino",
+                               "devices": {"lum": {"entity_id": home["lum"], "name": "Lumagen",
+                                                   "state_source": {"on": ["on"], "off": ["off"]}}},
+                               "activities": {"movie": {"name": "Movie", "devices": ["lum"], "checks": []}}}}}
+    coordinator = await setup(hass, devices, data)
+    await coordinator.async_start_activity("kino", "movie")
+    await hass.async_block_till_done()
+    [run] = [r for r in history_of(hass).runs if r["mode"] == "start"]
+    [lane] = [lane for lane in run["lanes"] if lane["device"] == "lum"]
+    assert lane["locks"] == [], "no picture yet when the run ended"
+
+    await asyncio.sleep(0.3)
+    hass.states.async_set(home["lum_video"], "Active Video")
+    await hass.async_block_till_done()
+    [lock] = lane["locks"]
+    assert lock["kind"] == "video" and lock["value"] == "Active Video"
+    assert lock["ms"] > run["seconds"] * 1000, (lock, run["seconds"])
+    # Everything has locked: it stopped waiting (a second change adds nothing)
+    hass.states.async_set(home["lum_video"], "No Source")
+    hass.states.async_set(home["lum_video"], "Active Video")
+    await hass.async_block_till_done()
+    assert len(lane["locks"]) == 1
+    await coordinator.async_shutdown()
+
+
+async def test_a_new_run_of_the_room_ends_the_wait_for_the_old_ones_locks(hass: HomeAssistant, home):
+    from custom_components.easy_av_control.history import history_of
+
+    library = await async_get_library(hass)
+    lumagen = dict(library.builtin["lumagen"].raw)
+    lumagen.update(id="lumagen_fast", picture={**lumagen["picture"], "debounce": 0.05, "timeout": 1})
+    await library.async_save(lumagen)
+    hass.states.async_set(home["lum_video"], "No Source")
+    devices = Devices(hass)
+    data = {"rooms": {"kino": {"name": "Kino",
+                               "devices": {"lum": {"entity_id": home["lum"], "name": "Lumagen",
+                                                   "state_source": {"on": ["on"], "off": ["off"]}}},
+                               "activities": {"movie": {"name": "Movie", "devices": ["lum"], "checks": []}}}}}
+    coordinator = await setup(hass, devices, data)
+    await coordinator.async_start_activity("kino", "movie")
+    await hass.async_block_till_done()
+    first = coordinator._recorders["kino"]
+    await coordinator.async_stop_activity("kino")
+    await hass.async_block_till_done()
+    assert first._tail_unsub is None and first._tail_timer is None, "the next run ended its wait"
+    [run] = [r for r in history_of(hass).runs if r["mode"] == "start"]
+    hass.states.async_set(home["lum_video"], "Active Video")
+    await hass.async_block_till_done()
+    assert run["lanes"][0]["locks"] == []
+    await coordinator.async_shutdown()
+
+
 async def test_old_picture_steps_become_checks(hass: HomeAssistant):
     """Configs from before 2026.11.21.12: a wait_picture step is moved to the checks, the rest stays."""
     from custom_components.easy_av_control.migration import migrate_checks

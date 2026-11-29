@@ -1324,27 +1324,27 @@ var Te=globalThis,Re=Te.ShadowRoot&&(Te.ShadyCSS===void 0||Te.ShadyCSS.nativeSha
             <ha-icon icon="mdi:download"></ha-icon> ${this._t("rep.export_run")}
           </button>`:h}
       ${i?this._renderPhases(n):h}
-    </div>`}_renderPhases(n){let e=Math.max(n.seconds,.1),t=n.lanes??[],i=new Set(t.map(o=>o.device)),s=n.phases.filter(o=>!(o.kind==="device"&&i.has(String(o.device))));return r`<div class="phases">
-      ${t.length?r`<div class="lane-legend">
-              ${["off","standby","busy","idle","on"].map(o=>r`<span class="key"><i class="swatch c-${o}"></i>${this._t(`rep.lane_${o}`)}</span>`)}
+    </div>`}_renderPhases(n){let e=n.lanes??[],t=Math.max(0,...e.flatMap(a=>(a.locks??[]).map(c=>c.ms/1e3))),i=Math.max(n.seconds,t*1.02,.1),s=new Set(e.map(a=>a.device)),o=n.phases.filter(a=>!(a.kind==="device"&&s.has(String(a.device))));return r`<div class="phases">
+      ${e.length?r`<div class="lane-legend">
+              ${["off","standby","busy","idle","on"].map(a=>r`<span class="key"><i class="swatch c-${a}"></i>${this._t(`rep.lane_${a}`)}</span>`)}
               <span class="key"><i class="swatch mark-video"></i>${this._t("rep.lock_video")}</span>
               <span class="key"><i class="swatch mark-audio"></i>${this._t("rep.lock_audio")}</span>
             </div>
-            ${t.map(o=>this._renderLane(o,e))}
-            ${this._axis(e)}`:h}
-      ${s.length&&t.length?r`<p class="ltek-hint lane-then">${this._t("rep.then_hint")}</p>`:h}
-      ${s.map(o=>r`<div class="phase ${o.result==="error"?"err":""}">
-          <span class="phase-name">${this._phaseName(o)}</span>
+            ${e.map(a=>this._renderLane(a,i))}
+            ${this._axis(i)}`:h}
+      ${o.length&&e.length?r`<p class="ltek-hint lane-then">${this._t("rep.then_hint")}</p>`:h}
+      ${o.map(a=>r`<div class="phase ${a.result==="error"?"err":""}">
+          <span class="phase-name">${this._phaseName(a)}</span>
           <span class="track"
             ><span
               class="bar"
-              style="left:${o.start/e*100}%;width:${Math.max(.6,o.seconds/e*100)}%"
+              style="left:${a.start/i*100}%;width:${Math.max(.6,a.seconds/i*100)}%"
             ></span
           ></span>
-          <span class="phase-time">${O(o.seconds)}</span>
+          <span class="phase-time">${O(a.seconds)}</span>
         </div>`)}
       ${n.error?r`<p class="ltek-error small">${n.error}</p>`:h}
-      ${(n.warnings??[]).map(o=>r`<p class="ltek-warn small">${o}</p>`)}
+      ${(n.warnings??[]).map(a=>r`<p class="ltek-warn small">${a}</p>`)}
     </div>`}_renderLane(n,e){let t=vi(n),i=vt(n),s=t!==null?O(t):n.sent===null&&i!==null?this._t("rep.lane_on_already"):"\u2013",o=n.locks??[];return r`<div class="phase lane ${o.length?"has-locks":""}">
       <span class="phase-name" title=${n.entity_id}>${n.name}</span>
       <span class="lane-wrap">

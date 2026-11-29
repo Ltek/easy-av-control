@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.11.29.42
+
+**Changed**
+- **A video or audio lock that comes after the run ended is still marked.** A run ends once its devices are on and
+  its actions are done; the Lumagen's picture, for example, can arrive a minute later. Reports now keeps listening
+  for the locks that have not happened yet for up to 2 minutes after the run, adds each to the run's lane with its
+  time in ms from the start (which can be longer than the run), and stops when all have locked, when the time is up,
+  or when the room starts its next run. The time line's axis is stretched to fit such a marker.
+
 ## v2026.11.29.41
 
 **Changed**

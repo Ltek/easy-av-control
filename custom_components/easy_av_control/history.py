@@ -5,7 +5,7 @@ Kept in ``.storage/easy_av_control.history``, shared by all config entries:
 - **runs**, newest last, at most ``MAX_RUNS``: room, activity, start or stop, switching from which activity,
   when, how long in total, the result (ok, warning, error, cancelled) and its phases: each device brought up
   or switched off, the checks, the actions after start, the actions on start or stop.
-- **lanes** (in each run): per device, what its status said while the run went on (off, standby, warming, on …)
+- **lanes** (in each run; a video or audio lock that comes after the run ended is still added, for up to LOCK_TAIL s): per device, what its status said while the run went on (off, standby, warming, on …)
   as segments from second to second, for the colours of the time line, and when the device was switched on
   (``sent``), so the time line can say how long it took to report on.
 - **devices**: per device entity, at most ``MAX_DEVICE_SAMPLES`` events: when, on, off, picture or signal (how
@@ -32,7 +32,7 @@ from homeassistant.components import websocket_api
 from homeassistant.const import __version__ as ha_version
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
@@ -44,6 +44,8 @@ MAX_DEVICE_SAMPLES = 100
 MAX_TRACES = 30
 MAX_TRACE_EVENTS = 2000
 MAX_LANE_SEGMENTS = 60
+# After a run ends, a video or audio lock that has not happened yet is still waited for this long (seconds)
+LOCK_TAIL = 120.0
 _DATA = f"{DOMAIN}_history"
 
 
@@ -135,6 +137,8 @@ class RunRecorder:
         # What each device's status said during the run, for the time line: see lane()
         self._lanes: list[dict[str, Any]] = []
         self._locks: list[dict[str, Any]] = []
+        self._tail_unsub: Any = None
+        self._tail_timer: Any = None
 
     def event(self, event: str, **data: Any) -> None:
         """One line of the trace: ``event`` is what happened (doing, call, state, warning …)."""
@@ -185,15 +189,54 @@ class RunRecorder:
              "segments": [{"start": 0.0, "value": word, "group": group}]}
         )
 
+    def _apply_lock(self, lock: dict[str, Any], state: Any) -> bool:
+        """Mark a lock the first time its state says locked: ms from the start of the run, from the state's own
+        change time. True when it did."""
+        if lock["done"] or state is None:
+            return False
+        word, group = lock["_read"](state)
+        if group != "on":
+            return False
+        lock.update(done=True, value=word, ms=round((state.last_changed - self._at).total_seconds() * 1000))
+        return True
+
     @callback
     def _lock_changed(self, entity_id: str, state: Any) -> None:
         """The first time a watched video or audio check says locked, in ms from the start of the run."""
         for lock in self._locks:
-            if lock["entity_id"] != entity_id or lock["done"] or state is None:
+            if lock["entity_id"] == entity_id:
+                self._apply_lock(lock, state)
+
+    @callback
+    def _late_lock(self, event: Any) -> None:
+        """A lock after the run ended: added to the stored run (its time can be longer than the run)."""
+        state = event.data.get("new_state")
+        for lock in self._locks:
+            if lock["entity_id"] != event.data["entity_id"] or not self._apply_lock(lock, state):
                 continue
-            word, group = lock["_read"](state)
-            if group == "on":
-                lock.update(done=True, value=word, ms=round((state.last_changed - self._at).total_seconds() * 1000))
+            for lane in self.run.get("lanes", []):
+                if lane["device"] == lock["device"]:
+                    lane["locks"].append({k: v for k, v in lock.items() if k not in ("_read", "done", "device")})
+            if (history := history_of(self._hass)) is not None:
+                history._save()
+        if all(lock["done"] for lock in self._locks):
+            self.stop_tail()
+
+    @callback
+    def _start_tail(self) -> None:
+        """Keep listening for the locks that have not happened yet, for LOCK_TAIL seconds."""
+        entities = sorted({lock["entity_id"] for lock in self._locks if not lock["done"]})
+        if not entities:
+            return
+        self._tail_unsub = async_track_state_change_event(self._hass, entities, self._late_lock)
+        self._tail_timer = async_call_later(self._hass, LOCK_TAIL, lambda _now: self.stop_tail())
+
+    @callback
+    def stop_tail(self) -> None:
+        for name in ("_tail_unsub", "_tail_timer"):
+            if (cancel := getattr(self, name)) is not None:
+                cancel()
+                setattr(self, name, None)
 
     @callback
     def _lane_changed(self, entity_id: str, state: Any) -> None:
@@ -268,6 +311,7 @@ class RunRecorder:
         }
         if (history := history_of(self._hass)) is not None:
             history.add_run(self.run, trace)
+            self._start_tail()
 
 
 def _attributes(state: Any) -> dict[str, Any] | None:

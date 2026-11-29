@@ -119,7 +119,7 @@ def demo_history():
                 locks.append({"kind": "video", "ms": round(went_on * 1000) + 187, "value": "4k_4096_24",
                               "entity_id": "sensor.projector_source_display"})
             if "result" not in ph and ph["device"] == "av_receiver":
-                locks.append({"kind": "audio", "ms": round(went_on * 1000) + 3412, "value": "Dolby Atmos",
+                locks.append({"kind": "audio", "ms": round(t * 1000) + 6312, "value": "Dolby Atmos",  # after the run ended
                               "entity_id": "sensor.av_receiver_stream_type"})
             lanes.append({"device": ph["device"], "name": ph["name"], "entity_id": f"media_player.{ph['device']}",
                           "sent": round(ph["start"], 1), "locks": locks,

@@ -285,8 +285,10 @@ export class EasyAvControlReports extends LitElement {
    * Runs from before the lanes were kept show every phase as a bar.
    */
   private _renderPhases(run: Run): TemplateResult {
-    const total = Math.max(run.seconds, 0.1);
     const lanes = run.lanes ?? [];
+    // A lock that came after the run ended (the Lumagen's picture, a minute later) is on the line too
+    const lastLock = Math.max(0, ...lanes.flatMap((l) => (l.locks ?? []).map((k) => k.ms / 1000)));
+    const total = Math.max(run.seconds, lastLock * 1.02, 0.1);
     const laneDevices = new Set(lanes.map((l) => l.device));
     const phases = run.phases.filter((p) => !(p.kind === "device" && laneDevices.has(String(p.device))));
     return html`<div class="phases">
