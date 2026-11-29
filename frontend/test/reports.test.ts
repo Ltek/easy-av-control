@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { deviation, duration, laneColor, laneOnAt, laneTook, lockTime, runGroups, stats, type Lane, type Run } from "../src/panel/reports-model";
+import { deviation, duration, exportFileName, fileStamp, laneColor, laneOnAt, laneTook, lockTime, runGroups, stats, type Lane, type Run } from "../src/panel/reports-model";
 
 test("stats use only the good times; failures are counted", () => {
   const s = stats([
@@ -80,4 +80,20 @@ test("a lock marker says the time in ms from the start of the run", () => {
   assert.equal(lockTime({ ...lock, approx: true }, "en"), "~37,412 ms", "a time from an old trace is to a tenth of a second");
   assert.equal(lockTime({ ...lock, ms: 0, already: true }, "en", "before the run"), "before the run");
   assert.equal(lockTime({ ...lock, ms: 812 }, "en"), "812 ms");
+});
+
+test("an exported file is named by the run it holds, in local time, or says multi", () => {
+  const at = "2026-11-29T03:46:17.998635+00:00";
+  const d = new Date(at);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const local = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+  assert.equal(fileStamp(at), local);
+  assert.match(fileStamp(at), /^\d{8}-\d{6}$/);
+  assert.equal(exportFileName([{ at }], { at }), `easy-av-control-report-run-${local}.json`, "one run: its own time");
+  const runs = [{ at: "2026-11-29T19:16:08.387944+00:00" }, { at }, { at: "2026-11-27T21:01:16.870173+00:00" }];
+  const name = exportFileName(runs);
+  assert.match(name, /^easy-av-control-report-multi-3-runs-\d{8}-\d{6}-to-\d{8}-\d{6}\.json$/);
+  assert.ok(name.indexOf(fileStamp("2026-11-27T21:01:16.870173+00:00")) < name.indexOf("-to-"), "oldest first");
+  assert.ok(name.endsWith(`-to-${fileStamp("2026-11-29T19:16:08.387944+00:00")}.json`), "newest last");
+  assert.equal(exportFileName([]), "easy-av-control-report-multi-0-runs.json");
 });

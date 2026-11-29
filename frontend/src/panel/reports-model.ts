@@ -168,6 +168,26 @@ export function runGroups(runs: Run[]): { key: string; runs: Run[] }[] {
 /** A run counts as good when it finished (with or without warnings). */
 export const runOk = (run: Run) => run.result === "ok" || run.result === "warning";
 
+/** 20261128-204617: a time as the browser shows it (local), for a file name. */
+export function fileStamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.replace(/[^0-9]/g, "").slice(0, 14);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+}
+
+/**
+ * The name of an exported report. One run: the time that run began (local time, as Reports shows it), not the
+ * time of the export: ``easy-av-control-report-run-20261128-204617.json``. Several runs: ``multi``, how many and
+ * the time of the oldest and the newest.
+ */
+export function exportFileName(runs: Pick<Run, "at">[], only?: Pick<Run, "at">): string {
+  if (only) return `easy-av-control-report-run-${fileStamp(only.at)}.json`;
+  const times = runs.map((r) => r.at).filter(Boolean).sort();
+  const range = times.length ? `-${fileStamp(times[0])}-to-${fileStamp(times[times.length - 1])}` : "";
+  return `easy-av-control-report-multi-${runs.length}-runs${range}.json`;
+}
+
 /** "8.4 s", "1:05", "12:30". */
 export function duration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "–";

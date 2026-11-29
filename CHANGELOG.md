@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.11.29.41
+
+**Changed**
+- **Exported reports are named by what they hold.** One run: the time that run began, in your local time (as
+  Reports shows it), e.g. `easy-av-control-report-run-20261128-204617.json`. Before, the name was the run's id, which
+  is its UTC time to the microsecond, so an evening run read as the next day. All runs: `multi`, how many and from
+  when to when, e.g. `easy-av-control-report-multi-14-runs-20261122-184136-to-20261129-121608.json`.
+
 ## v2026.11.28.40
 
 **Added**

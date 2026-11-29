@@ -12,6 +12,7 @@ import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import {
   deviation,
   duration,
+  exportFileName,
   laneColor,
   laneOnAt,
   laneTook,
@@ -96,8 +97,10 @@ export class EasyAvControlReports extends LitElement {
       ...(run ? { run } : {}),
     });
     const text = JSON.stringify(report, null, 2);
-    const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 13);
-    const name = `easy-av-control-report-${run ? `run-${run.split("-")[0]}` : stamp}.json`;
+    // One run: named by the time that run began. All of them: "multi", how many, and from when to when
+    const runs = this._history?.runs ?? [];
+    const only = run ? runs.find((r) => r.id === run) : undefined;
+    const name = exportFileName(runs, only);
     try {
       const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
       const a = document.createElement("a");
