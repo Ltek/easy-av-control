@@ -140,6 +140,7 @@ export class EasyAvControlFlow extends LitElement {
     _states: { state: true },
     _detailKinds: { state: true },
     _showDetails: { state: true },
+    _fromEdit: { state: true },
   };
 
   declare hass: HomeAssistant;
@@ -166,6 +167,7 @@ export class EasyAvControlFlow extends LitElement {
   declare _detailKinds: string[];
   /** The panel's own Details chip */
   declare _showDetails: boolean;
+  declare _fromEdit: boolean;
   /** In the panel: the key of the row being edited in place (its editor comes in through the "edit" slot) */
   declare editing?: string;
   /** The furthest row this run has reached */
@@ -183,6 +185,7 @@ export class EasyAvControlFlow extends LitElement {
     this._states = {};
     this._detailKinds = ["entities", "waits"];
     this._showDetails = true;
+    this._fromEdit = false;
   }
 
   connectedCallback(): void {
@@ -586,13 +589,13 @@ export class EasyAvControlFlow extends LitElement {
     const state = row.kind === "device" && row.device ? this._states[row.device as string] : undefined;
     // The device's own status, in the colours Reports draws it in: its chip left of the number, and the number
     const shade = state?.value ? laneColor(state.value, state.group) : "";
-    const chip = state?.value
-      ? html`<span class="state-chip d-${shade}" title=${state.value}
-          >${["on", "off", "starting", "stopping", "error"].includes(state.group)
-            ? this._t(`flow.group.${state.group}`)
-            : state.value}</span
-        >`
-      : nothing;
+    // Standby, idle and unavailable are shown as the state says; the rest by its group
+    const word = !state?.value
+      ? ""
+      : ["standby", "idle", "unavailable"].includes(shade) || !["on", "off", "starting", "stopping", "error"].includes(state.group)
+        ? state.value
+        : this._t(`flow.group.${state.group}`);
+    const chip = state?.value ? html`<span class="state-chip d-${shade}" title=${state.value}>${word}</span>` : nothing;
     return html`<li class=${classes.join(" ")}>
       <span class="time"
         >${status === "done"
@@ -701,7 +704,6 @@ export class EasyAvControlFlow extends LitElement {
     if (this.live) {
       return html`${this._renderBody()}`;
     }
-    const others = Object.entries(this.room.activities ?? {}).filter(([id]) => id !== this.activityId);
     return html`
       <div class="bar-row">
         <span class="bar-label">${this._t("flow.view")}</span>
@@ -717,37 +719,16 @@ export class EasyAvControlFlow extends LitElement {
             </button>`,
           )}
         </div>
-        <span class="bar-hint">${this._t("flow.view_hint")}</span>
-      </div>
-      ${this._mode === "start" && others.length
-        ? html`<div class="bar-row">
-            <span class="bar-label">${this._t("flow.from_label")}</span>
-            <div class="modes" role="radiogroup" aria-label=${this._t("flow.from_label")}>
-              <button role="radio" aria-checked=${!this._from ? "true" : "false"} class=${!this._from ? "active" : ""} @click=${() => (this._from = undefined)}>
-                ${this._t("flow.from_idle_chip")}
-              </button>
-              ${others.map(
-                ([id, activity]) => html`<button
-                  role="radio"
-                  aria-checked=${this._from === id ? "true" : "false"}
-                  class=${this._from === id ? "active" : ""}
-                  @click=${() => (this._from = id)}
-                >
-                  ${activity.name || id}
-                </button>`,
-              )}
-            </div>
-            <span class="bar-hint">${this._t("flow.from_hint")}</span>
-          </div>`
-        : nothing}
-      <div class="bar-row">
-        <span class="bar-label">${this._t("flow.detail_row")}</span>
         <div class="modes">
-          <button class="chip ${this._showDetails ? "on" : ""}" aria-pressed=${this._showDetails ? "true" : "false"} @click=${() => (this._showDetails = !this._showDetails)}>
-            <ha-icon icon=${this._showDetails ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>${this._t("flow.details_chip")}
+          <button
+            class=${this._showDetails ? "active" : ""}
+            aria-pressed=${this._showDetails ? "true" : "false"}
+            @click=${() => (this._showDetails = !this._showDetails)}
+          >
+            ${this._t(this._showDetails ? "flow.details_shown" : "flow.details_hidden")}
           </button>
         </div>
-        <span class="bar-hint">${this._t("flow.detail_hint")}</span>
+        <span class="bar-hint">${this._t("flow.view_hint")}</span>
       </div>
       <details class="ltek-sub options">
         <summary><ha-icon icon="mdi:tune-variant"></ha-icon>${this._t("flow.options")}</summary>
@@ -769,6 +750,55 @@ export class EasyAvControlFlow extends LitElement {
       </details>
       ${this._renderBody()}
     `;
+  }
+
+  /** The first row of a startup: what was running before (everything off unless another activity is picked) */
+  private _renderFrom(): TemplateResult | typeof nothing {
+    if (this._mode !== "start") return nothing;
+    const others = Object.entries(this.room.activities ?? {}).filter(([id]) => id !== this.activityId);
+    const current = this._from ? this.room.activities?.[this._from] : undefined;
+    return html`<div class="from-row">
+      <span class="bar-label">${this._t("flow.from_label")}</span>
+      <span class="from-value">${this._from ? current?.name || this._from : this._t("flow.from_idle_chip")}</span>
+      ${others.length
+        ? html`<button
+            class="from-edit ${this._fromEdit ? "on" : ""}"
+            title=${this._t("flow.edit")}
+            aria-label=${this._t("flow.edit")}
+            aria-expanded=${this._fromEdit ? "true" : "false"}
+            @click=${() => (this._fromEdit = !this._fromEdit)}
+          >
+            <ha-icon icon="mdi:pencil"></ha-icon>
+          </button>`
+        : nothing}
+      ${this._fromEdit && others.length
+        ? html`<div class="modes" role="radiogroup" aria-label=${this._t("flow.from_label")}>
+            <button
+              role="radio"
+              aria-checked=${!this._from ? "true" : "false"}
+              class=${!this._from ? "active" : ""}
+              @click=${() => this._pickFrom(undefined)}
+            >
+              ${this._t("flow.from_idle_chip")}
+            </button>
+            ${others.map(
+              ([id, activity]) => html`<button
+                role="radio"
+                aria-checked=${this._from === id ? "true" : "false"}
+                class=${this._from === id ? "active" : ""}
+                @click=${() => this._pickFrom(id)}
+              >
+                ${activity.name || id}
+              </button>`,
+            )}
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
+  private _pickFrom(id: string | undefined): void {
+    this._from = id;
+    this._fromEdit = false;
   }
 
   private _renderBody(): TemplateResult {
@@ -798,13 +828,8 @@ export class EasyAvControlFlow extends LitElement {
         : this._t(background.length ? "flow.summary_stop_cut" : "flow.summary_stop", {
             seconds: this._seconds(Math.max(0, ...background)),
           });
-    return html`${this.live
-        ? nothing
-        : html`<div class="adder">
-            <span class="bar-label">${this._t("flow.add")}</span>
-            <slot name=${`add-${this._mode}`}></slot>
-            <p class="bar-hint">${this._t("flow.adders_hint")}</p>
-          </div>`}
+    return html`${this.live ? nothing : html`<div class="adder"><slot name=${`add-${this._mode}`}></slot></div>`}
+      ${this.live ? nothing : this._renderFrom()}
       ${this._renderRows(flow.rows)}
       ${this._detailsOn ? html`<p class="summary">${summary}</p>` : nothing}`;
   }
@@ -920,42 +945,41 @@ export class EasyAvControlFlow extends LitElement {
       display: block;
       width: fit-content;
       margin: 3px 0 0 auto;
-      padding: 0 8px;
-      border-radius: 10px;
-      border: 1px solid currentColor;
+      padding: 0 4px;
       font-size: var(--ltek-fs-tiny);
       font-weight: var(--ltek-fw-medium);
       line-height: 16px;
-      color: var(--secondary-text-color);
+      color: var(--shade, var(--secondary-text-color));
     }
     /* A device's status in the colours of the Reports time line: off red, standby grey, starting / warming
-       yellow, idle blue, on green; the number follows its chip */
+       yellow, idle blue, on green. The chip's text and the number's outline take the colour; the number keeps
+       the accent */
     .d-off {
-      color: var(--red-color, #f44336);
-      border-color: currentColor;
+      --shade: var(--red-color, #f44336);
     }
     .d-standby {
-      color: var(--grey-color, #9e9e9e);
-      border-color: currentColor;
+      --shade: var(--grey-color, #9e9e9e);
     }
     .d-busy {
-      color: #f5b800;
-      border-color: currentColor;
+      --shade: #f5b800;
     }
     .d-idle {
-      color: var(--blue-color, #2196f3);
-      border-color: currentColor;
+      --shade: var(--blue-color, #2196f3);
     }
     .d-on {
-      color: var(--green-color, #4caf50);
-      border-color: currentColor;
+      --shade: var(--green-color, #4caf50);
     }
     .d-error {
-      color: var(--red-color, #f44336);
-      border-style: dashed;
+      --shade: var(--red-color, #f44336);
     }
     .d-unavailable {
-      color: var(--state-unavailable-color, var(--disabled-text-color, #8a8a8a));
+      --shade: var(--state-unavailable-color, var(--disabled-text-color, #8a8a8a));
+    }
+    .index[class*="d-"] {
+      border-color: var(--shade);
+    }
+    .index.d-error,
+    .index.d-unavailable {
       border-style: dashed;
     }
     /* The step's icon: green once the step is reached (as the flag of "Room: starting"), red where it failed; the
@@ -1093,6 +1117,40 @@ export class EasyAvControlFlow extends LitElement {
       margin: 0;
       font-size: var(--ltek-fs-small);
       color: var(--secondary-text-color);
+    }
+    .from-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      margin: 0 0 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    .from-value {
+      font-weight: var(--ltek-fw-semibold);
+      color: var(--accent-color, var(--ltek-c-accent));
+    }
+    .from-edit {
+      display: inline-flex;
+      padding: 2px;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: var(--secondary-text-color);
+      cursor: pointer;
+      --mdc-icon-size: 16px;
+    }
+    .from-edit.on,
+    .from-edit:hover {
+      color: var(--ltek-c-accent);
+    }
+    .from-row .modes {
+      flex-basis: 100%;
+    }
+    details.options > summary {
+      font-size: var(--ltek-fs-tiny);
+      --mdc-icon-size: 14px;
     }
     .adder .bar-label {
       display: block;

@@ -1,5 +1,20 @@
 # Changelog
 
+## v2026.11.30.45
+
+**Changed**
+- **Reports, Runs: two chips, Startup and Shutdown.** Either one or both can be on (the last one stays on), so
+  the "Startups and shutdowns" chip is gone.
+- **Flow header.**
+  - The Details chip is back in the SHOW row and reads "Details Show" or "Details Hidden" (no icons).
+  - "Edit Details" (the list of rows that count as detail) opens directly under the SHOW row, in smaller type.
+  - "Starting from" is the first row of the Flow, "Everything off" by default. The pencil on it lets you pick
+    one of the other activities.
+  - Removed the hint lines under Detail and above the add buttons, and the "Add to this Flow" label.
+- **Device status in the Flow.** The chip is plain coloured text, no outline: off red, standby grey (and it says
+  "standby", not "off"), unavailable grey and dashed on the number. The number keeps the accent colour and its
+  outline takes the status colour.
+
 ## v2026.11.30.44
 
 **Changed**

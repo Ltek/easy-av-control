@@ -53,7 +53,7 @@ export class EasyAvControlReports extends LitElement {
     _failed: { state: true },
     _open: { state: true },
     _expanded: { state: true },
-    _mode: { state: true },
+    _modes: { state: true },
     _copied: { state: true },
     _entities: { state: true },
   };
@@ -66,14 +66,14 @@ export class EasyAvControlReports extends LitElement {
   declare _entities?: EntityRooms;
   /** Expanded rows (group keys, run timestamps, device entities) */
   declare _expanded: Set<string>;
-  declare _mode: "all" | "start" | "stop";
+  declare _modes: Set<"start" | "stop">;
   declare _copied: boolean;
 
   constructor() {
     super();
     this._open = "runs";
     this._expanded = new Set();
-    this._mode = "all";
+    this._modes = new Set(["start", "stop"]);
   }
 
   connectedCallback(): void {
@@ -222,19 +222,29 @@ export class EasyAvControlReports extends LitElement {
 
   // ------------------------------------------------------------------ Runs
 
+  /** One or both of Startup and Shutdown; the last one stays on */
+  private _toggleMode(m: "start" | "stop"): void {
+    const next = new Set(this._modes);
+    if (next.has(m)) {
+      if (next.size > 1) next.delete(m);
+    } else {
+      next.add(m);
+    }
+    this._modes = next;
+  }
+
   private _renderRuns(runs: Run[]): TemplateResult {
     if (!runs.length) return html`<p class="ltek-hint">${this._t("rep.no_runs")}</p>`;
-    const filtered = runs.filter((r) => this._mode === "all" || r.mode === this._mode);
+    const filtered = runs.filter((r) => this._modes.has(r.mode as "start" | "stop"));
     const groups = runGroups(filtered).sort((a, b) => (last(a.runs).at < last(b.runs).at ? 1 : -1));
     return html`<div class="ltek-row show-row">
         <label class="lbl">${this._t("rep.show")}</label>
-        <div class="mode-chips" role="radiogroup" aria-label=${this._t("rep.show")}>
-          ${(["all", "start", "stop"] as const).map(
+        <div class="mode-chips" role="group" aria-label=${this._t("rep.show")}>
+          ${(["start", "stop"] as const).map(
             (m) => html`<button
-              role="radio"
-              aria-checked=${this._mode === m ? "true" : "false"}
-              class="mode-chip ${this._mode === m ? "active" : ""}"
-              @click=${() => (this._mode = m)}
+              aria-pressed=${this._modes.has(m) ? "true" : "false"}
+              class="mode-chip ${this._modes.has(m) ? "active" : ""}"
+              @click=${() => this._toggleMode(m)}
             >
               ${this._t(`rep.mode_${m}`)}
             </button>`,
