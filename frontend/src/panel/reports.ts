@@ -288,7 +288,7 @@ export class EasyAvControlReports extends LitElement {
     const lanes = run.lanes ?? [];
     // A lock that came after the run ended (the Lumagen's picture, a minute later) is on the line too
     const lastLock = Math.max(0, ...lanes.flatMap((l) => (l.locks ?? []).map((k) => k.ms / 1000)));
-    const total = Math.max(run.seconds, lastLock * 1.02, 0.1);
+    const total = Math.max(run.seconds, run.recorded ?? 0, lastLock * 1.02, 0.1);
     const laneDevices = new Set(lanes.map((l) => l.device));
     const phases = run.phases.filter((p) => !(p.kind === "device" && laneDevices.has(String(p.device))));
     return html`<div class="phases">
@@ -324,7 +324,17 @@ export class EasyAvControlReports extends LitElement {
   private _renderLane(lane: Lane, total: number): TemplateResult {
     const took = laneTook(lane);
     const on = laneOnAt(lane);
-    const label = took !== null ? duration(took) : lane.sent === null && on !== null ? this._t("rep.lane_on_already") : "–";
+    const label =
+      took !== null
+        ? duration(took)
+        : lane.sent === null && on !== null
+          ? this._t("rep.lane_on_already")
+          : lane.sent !== undefined && lane.sent !== null && on === null
+            ? this._t("rep.lane_not_on")
+            : "–";
+    // Where nothing was recorded (a run from before lanes were followed to the end): hatched, not an empty bar
+    const last = lane.segments.length ? lane.segments[lane.segments.length - 1].end : 0;
+    const unrecorded = total - last > Math.max(0.05, total * 0.03) ? last : null;
     const locks = lane.locks ?? [];
     return html`<div class="phase lane ${locks.length ? "has-locks" : ""}">
       <span class="phase-name" title=${lane.entity_id}>${lane.name}</span>
@@ -346,6 +356,13 @@ export class EasyAvControlReports extends LitElement {
               ></span>`
             : nothing}</span
         >
+        ${unrecorded !== null
+          ? html`<span
+              class="seg c-unrecorded"
+              style="left:${(unrecorded / total) * 100}%;right:0"
+              title=${this._t("rep.not_recorded")}
+            ></span>`
+          : nothing}
         ${locks.map((lock) => this._renderLock(lock, total))}
       </span>
       <span class="phase-time" title=${this._t("rep.took")}>${label}</span>
@@ -807,6 +824,14 @@ export class EasyAvControlReports extends LitElement {
       }
       .c-error {
         background: repeating-linear-gradient(45deg, var(--red-color, #f44336), var(--red-color, #f44336) 4px, #7f1d1d 4px, #7f1d1d 8px);
+      }
+      .lane-wrap > .c-unrecorded {
+        top: 0;
+        height: 14px;
+        border-radius: 0 7px 7px 0;
+        background: repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(128, 128, 128, 0.35) 4px, rgba(128, 128, 128, 0.35) 6px);
+        border: 1px dashed rgba(128, 128, 128, 0.5);
+        box-sizing: border-box;
       }
       .c-unavailable {
         background: repeating-linear-gradient(45deg, #5f5f5f, #5f5f5f 3px, #3c3c3c 3px, #3c3c3c 6px);

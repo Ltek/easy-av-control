@@ -106,7 +106,7 @@ def demo_history():
                     {"start": round(ph["start"], 1), "end": round(went_on, 1),
                      "value": "warming" if ph["device"] == "projector" else "starting", "group": "starting"}]
             if "result" not in ph:
-                last = round(max(t, went_on), 1)
+                last = round(max(t + 6.4, went_on), 1)  # the start is followed until its last lock
                 if ph["device"] == "apple_tv" and last - went_on > 2:
                     mid = round(went_on + (last - went_on) / 2, 1)
                     segs += [{"start": round(went_on, 1), "end": mid, "value": on_word, "group": "on"},
@@ -125,7 +125,8 @@ def demo_history():
                           "sent": round(ph["start"], 1), "locks": locks,
                           "segments": [x for x in segs if x["end"] > x["start"]]})
         runs.append({"at": at.isoformat(), "room": "living_room", "room_name": "Living room", "activity": activity,
-                     "activity_name": label, "mode": "start", "seconds": round(t, 1), "phases": phases, "lanes": lanes,
+                     "activity_name": label, "mode": "start", "seconds": round(t, 1), "recorded": round(t + 6.4, 1),
+                     "phases": phases, "lanes": lanes,
                      "result": "error" if failed else ("warning" if day == 9 else "ok"),
                      **({"error": "Projector: not on after 90 s, it shows warming"} if failed else {}),
                      **({"warnings": ["Projector took 70 s to come on (usually 40 s)"]} if day == 9 else {})})

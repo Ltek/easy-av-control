@@ -1,6 +1,8 @@
 """Reports: every run with its phases, and every device time, kept in the history."""
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.core import HomeAssistant
 
 from .common import Devices, living_room, setup
@@ -113,6 +115,53 @@ async def test_runs_from_before_the_lanes_get_them_from_their_trace(hass: HomeAs
     old = {"id": "x", "room": "wz", "activity": "tv", "mode": "start", "seconds": 5, "phases": []}
     history.runs.append(old)
     assert rebuild_lanes(hass, history) == 0 and "lanes" not in old
+
+
+async def test_a_start_goes_on_being_recorded_until_every_device_is_on_and_every_lock_happened(hass: HomeAssistant) -> None:
+    """The JVC is still warming when the run ends: its lane goes on, and the lock comes later still."""
+    from custom_components.easy_av_control.history import RunRecorder, async_get_history
+
+    history = await async_get_history(hass)
+
+    def read(st):
+        word = st.state if st is not None else "unknown"
+        return word, {"on": "on", "warming": "starting"}.get(word, "off")
+
+    def lock_read(st):
+        word = st.state if st is not None else "unknown"
+        return word, ("on" if word not in ("no_signal", "unknown") else "off")
+
+    hass.states.async_set("sensor.power", "standby")
+    hass.states.async_set("sensor.picture", "no_signal")
+    recorder = RunRecorder(hass, room="r", room_name="R", activity="a", activity_name="A", mode="start")
+    recorder.watch(["sensor.power", "sensor.picture"], lambda e: True)
+    recorder.lane("jvc", "JVC", "sensor.power", read, locks=[("video", "sensor.picture", lock_read)])
+    hass.states.async_set("sensor.power", "warming")
+    await hass.async_block_till_done()
+    await asyncio.sleep(0.15)
+    recorder.finish("ok")
+    run = history.runs[-1]
+    ran = run["seconds"]
+    [lane] = run["lanes"]
+    assert [seg["value"] for seg in lane["segments"]] == ["standby", "warming"] and lane["segments"][-1]["end"] == ran
+    assert recorder._tail_unsub is not None, "the JVC is not on yet: recording goes on"
+
+    await asyncio.sleep(0.2)
+    hass.states.async_set("sensor.power", "on")
+    await hass.async_block_till_done()
+    assert [seg["value"] for seg in lane["segments"]] == ["standby", "warming", "on"]
+    assert lane["segments"][1]["end"] == lane["segments"][2]["start"] > ran, "warming lasted until it came on"
+    assert recorder._tail_unsub is not None, "the picture has not locked yet"
+    assert run["recorded"] >= lane["segments"][2]["start"]
+
+    await asyncio.sleep(0.2)
+    hass.states.async_set("sensor.picture", "4k_3840_60")
+    await hass.async_block_till_done()
+    [lock] = lane["locks"]
+    assert lock["kind"] == "video" and lock["value"] == "4k_3840_60" and lock["ms"] > lane["segments"][2]["start"] * 1000
+    assert recorder._tail_unsub is None, "everything is on and locked: recording stopped"
+    assert lane["segments"][-1]["end"] >= lock["ms"] / 1000 - 0.1, "the lane lasts to the end of the recording"
+    assert run["recorded"] >= lock["ms"] / 1000 - 0.1
 
 
 async def test_export_has_the_run_and_its_trace(hass: HomeAssistant, devices: Devices, hass_ws_client) -> None:

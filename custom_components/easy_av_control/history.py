@@ -44,7 +44,8 @@ MAX_DEVICE_SAMPLES = 100
 MAX_TRACES = 30
 MAX_TRACE_EVENTS = 2000
 MAX_LANE_SEGMENTS = 60
-# After a run ends, a video or audio lock that has not happened yet is still waited for this long (seconds)
+# After a start ends, its lanes and locks are still recorded until every device is on and every lock has happened,
+# for this long at most (seconds)
 LOCK_TAIL = 120.0
 _DATA = f"{DOMAIN}_history"
 
@@ -207,36 +208,59 @@ class RunRecorder:
             if lock["entity_id"] == entity_id:
                 self._apply_lock(lock, state)
 
+    def _tail_complete(self) -> bool:
+        """Every device is on (its lane's last word says so) and every video / audio lock has happened."""
+        return all(lock["done"] for lock in self._locks) and all(
+            lane["segments"][-1]["group"] == "on" for lane in self._lanes
+        )
+
+    def _extend_lanes(self, until: float) -> None:
+        """Each lane's last stretch lasts until ``until`` (what was recorded of the run so far)."""
+        for lane in self._lanes:
+            last = lane["segments"][-1]
+            last["end"] = max(until, last["start"])
+        self.run["recorded"] = round(max(until, self.run.get("seconds", 0)), 1)
+
     @callback
-    def _late_lock(self, event: Any) -> None:
-        """A lock after the run ended: added to the stored run (its time can be longer than the run)."""
-        state = event.data.get("new_state")
+    def _tail_changed(self, event: Any) -> None:
+        """After the start ended: a device's status or a lock changed. The stored run gets it too."""
+        entity_id, state = event.data["entity_id"], event.data.get("new_state")
+        self._lane_changed(entity_id, state)
         for lock in self._locks:
-            if lock["entity_id"] != event.data["entity_id"] or not self._apply_lock(lock, state):
-                continue
-            for lane in self.run.get("lanes", []):
-                if lane["device"] == lock["device"]:
-                    lane["locks"].append({k: v for k, v in lock.items() if k not in ("_read", "done", "device")})
-            if (history := history_of(self._hass)) is not None:
-                history._save()
-        if all(lock["done"] for lock in self._locks):
+            if lock["entity_id"] == entity_id and self._apply_lock(lock, state):
+                for lane in self.run.get("lanes", []):
+                    if lane["device"] == lock["device"]:
+                        lane["locks"].append({k: v for k, v in lock.items() if k not in ("_read", "done", "device")})
+        self._extend_lanes(self._now())
+        if (history := history_of(self._hass)) is not None:
+            history._save()
+        if self._tail_complete():
             self.stop_tail()
 
     @callback
     def _start_tail(self) -> None:
-        """Keep listening for the locks that have not happened yet, for LOCK_TAIL seconds."""
-        entities = sorted({lock["entity_id"] for lock in self._locks if not lock["done"]})
+        """A start goes on being recorded after it ended, until every device is on and every lock has happened (or
+        LOCK_TAIL seconds): the JVC warms up for 40 s, the Lumagen's picture comes later still."""
+        if self.run.get("mode") != "start" or self._tail_complete():
+            return
+        entities = sorted({lane["entity_id"] for lane in self._lanes} | {lock["entity_id"] for lock in self._locks if not lock["done"]})
         if not entities:
             return
-        self._tail_unsub = async_track_state_change_event(self._hass, entities, self._late_lock)
+        self._tail_unsub = async_track_state_change_event(self._hass, entities, self._tail_changed)
         self._tail_timer = async_call_later(self._hass, LOCK_TAIL, lambda _now: self.stop_tail())
 
     @callback
     def stop_tail(self) -> None:
+        """Stop recording after the run; the lanes last until now."""
+        active = self._tail_unsub is not None
         for name in ("_tail_unsub", "_tail_timer"):
             if (cancel := getattr(self, name)) is not None:
                 cancel()
                 setattr(self, name, None)
+        if active and self._lanes:
+            self._extend_lanes(self._now())
+            if (history := history_of(self._hass)) is not None:
+                history._save()
 
     @callback
     def _lane_changed(self, entity_id: str, state: Any) -> None:
@@ -246,7 +270,12 @@ class RunRecorder:
             word, group = lane["_read"](state)
             last = lane["segments"][-1]
             if (word, group) != (last["value"], last["group"]):
-                lane["segments"].append({"start": self._now(), "value": word, "group": group})
+                now = self._now()
+                segment = {"start": now, "value": word, "group": group}
+                if "end" in last:  # after the run ended: the previous stretch ends here, this one is open
+                    last["end"] = now
+                    segment["end"] = now
+                lane["segments"].append(segment)
 
     def _snapshot(self, entity_id: str) -> dict[str, Any]:
         state = self._hass.states.get(entity_id)
@@ -288,6 +317,7 @@ class RunRecorder:
             if result == "ok":
                 self.run["result"] = "warning"
         end = self.run["seconds"]
+        self.run["recorded"] = end
         lanes = []
         for lane in self._lanes:
             segments = lane["segments"]

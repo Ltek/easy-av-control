@@ -108,6 +108,8 @@ export interface Run {
   phases: Phase[];
   /** What each device's status said during the run, for the time line (runs from build 2026.11.28 on) */
   lanes?: Lane[];
+  /** How far the lanes were recorded (seconds from the start): a start is followed until every device is on and every lock has happened */
+  recorded?: number;
 }
 
 export interface DeviceEvent {

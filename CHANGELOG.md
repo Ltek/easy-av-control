@@ -1,5 +1,17 @@
 # Changelog
 
+## v2026.11.30.43
+
+**Changed**
+- **A start is recorded until every device is on and every video / audio lock has happened.** Before, a lane stopped
+  when the run did, so a JVC that was still warming (it takes about 38 s, and a run without the Shield's wait ends in
+  13 s) showed yellow and then nothing, as if it had never come on. The lanes and the lock markers now go on
+  together, for up to 2 minutes, until every lane says on and every lock has happened, or until the room starts its
+  next run. The JVC's yellow turns green when it comes on and its time appears at the right.
+- A lane that did not reach on in that time says **not on**. Time that was not recorded (runs from before this build,
+  whose lanes stop when the run did) is hatched instead of drawn as an empty bar.
+- Stops are not followed after they end.
+
 ## v2026.11.29.42
 
 **Changed**
