@@ -152,6 +152,9 @@ devices, so names and values on yours will differ.
   </tr>
   <tr>
     <td align="center" valign="top">
+      <img src="screenshots/panel-activity-hold.png" width="100%" alt="panel activity hold">
+    </td>
+    <td align="center" valign="top">
       <img src="screenshots/panel-activity-light.png" width="100%" alt="panel activity light">
     </td>
     <td align="center" valign="top">
@@ -160,11 +163,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-activity-monitor.png" width="100%" alt="panel activity monitor">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-activity-preview-light.png" width="100%" alt="panel activity preview light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-activity-preview.png" width="100%" alt="panel activity preview">
     </td>
@@ -174,11 +177,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-activity-running.png" width="100%" alt="panel activity running">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-activity-started-by-light.png" width="100%" alt="panel activity started by light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-activity-started-by.png" width="100%" alt="panel activity started by">
     </td>
@@ -188,11 +191,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-card-editor-light.png" width="100%" alt="panel card editor light">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-card-editor.png" width="100%" alt="panel card editor">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-card-flow-light.png" width="100%" alt="panel card flow light">
     </td>
@@ -202,11 +205,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-card-flow-live.png" width="100%" alt="panel card flow live">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-card-flow.png" width="100%" alt="panel card flow">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-dark.png" width="100%" alt="panel dark">
     </td>
@@ -216,11 +219,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-detect.png" width="100%" alt="panel detect">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-device-light.png" width="100%" alt="panel device light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-device-power-light.png" width="100%" alt="panel device power light">
     </td>
@@ -230,11 +233,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-device-power-off.png" width="100%" alt="panel device power off">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-device-power.png" width="100%" alt="panel device power">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-device-state-light.png" width="100%" alt="panel device state light">
     </td>
@@ -244,11 +247,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-device.png" width="100%" alt="panel device">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-devices-light.png" width="100%" alt="panel devices light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-devices.png" width="100%" alt="panel devices">
     </td>
@@ -258,11 +261,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-guide.png" width="100%" alt="panel guide">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-notifications-light.png" width="100%" alt="panel notifications light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-notifications.png" width="100%" alt="panel notifications">
     </td>
@@ -272,11 +275,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-draft.png" width="100%" alt="panel profile draft">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-export-light.png" width="100%" alt="panel profile export light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-export.png" width="100%" alt="panel profile export">
     </td>
@@ -286,11 +289,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-form-status-light.png" width="100%" alt="panel profile form status light">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-form-status.png" width="100%" alt="panel profile form status">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-form.png" width="100%" alt="panel profile form">
     </td>
@@ -300,11 +303,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-profile-view.png" width="100%" alt="panel profile view">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-profiles-light.png" width="100%" alt="panel profiles light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-profiles.png" width="100%" alt="panel profiles">
     </td>
@@ -314,11 +317,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-quick-start-activities.png" width="100%" alt="panel quick start activities">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-quick-start-light.png" width="100%" alt="panel quick start light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-quick-start.png" width="100%" alt="panel quick start">
     </td>
@@ -328,11 +331,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-reports-devices.png" width="100%" alt="panel reports devices">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-reports-entities-light.png" width="100%" alt="panel reports entities light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-reports-entities.png" width="100%" alt="panel reports entities">
     </td>
@@ -342,11 +345,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-reports-runs.png" width="100%" alt="panel reports runs">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-reports-startup-light.png" width="100%" alt="panel reports startup light">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel-reports-startup.png" width="100%" alt="panel reports startup">
     </td>
@@ -356,11 +359,11 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/panel-watchdog.png" width="100%" alt="panel watchdog">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/panel.png" width="100%" alt="panel">
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top">
       <img src="screenshots/preview-dark.png" width="100%" alt="preview dark">
     </td>
@@ -370,9 +373,14 @@ devices, so names and values on yours will differ.
     <td align="center" valign="top">
       <img src="screenshots/profiles-dark.png" width="100%" alt="profiles dark">
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top">
       <img src="screenshots/profiles.png" width="100%" alt="profiles">
     </td>
+    <td></td>
+    <td></td>
+    <td></td>
   </tr>
 </table>
 <!-- SCREENSHOTS:END -->
@@ -475,6 +483,7 @@ The panel edits everything the [configuration](#configuration) below describes:
 - **Header** — a room's and an activity's page start with a header showing the name and the general settings (a room's area and default activity; an activity's room and position). The lock in the header opens them for editing; **Save** there applies and saves them, Cancel drops them, nothing changes while you type. The activities are in the menu under their room, so an activity page has no back button.
 - **Activities** — name, icon, position (in the header), remote button routing; everything a startup and a shutdown do is edited in the activity's Flow. The activity ID is part of the entity IDs and cannot be changed.
 - **Flow** — the activity's editor, at the top of its page. ✎ on a line opens its settings right under it: a device's order, what it waits for before it is turned on, and its own settings; the checks; the actions after start; the actions on start and stop (Home Assistant's action editor, the same as in automations). The trash icon removes a line: a device from the activity, a wait, a check, an action. **+** under the Flow adds a device, a check or an action. A device's waits and actions belong to the activity's Flow, so changing them changes only that activity. The Flow shows what a start, a switch from another activity or a stop does with this configuration, step by step: which outlets and devices are switched with which action, boot times, readiness checks with their timeout and what happens on a timeout, steps, the actions on start and stop, outlets cut in the background, and the earliest and latest time of each row. It follows every change before it is saved; see also [ACTIVITY_FLOW.md](ACTIVITY_FLOW.md). While the activity starts or stops, the icons of its rows show how far it is: yellow in progress, green done, red failed (the same as the Flow on the remote control card).
+- **Startup and Shutdown** (on an activity's page) are held for 3 seconds: the button fills up and counts down the time left, and letting go sooner does nothing.
 - **Remote control preview** — on every activity's page: the card as it looks while the activity runs, following the button routing, quick select and extra buttons as you change them. Tapping a button sends nothing but shows which device gets it and what runs there (e.g. `remote.send_command "select"` on the Apple TV's remote). Buttons that would do nothing are listed, and every button group shows its device, whether it was chosen or automatic, and why it is missing.
 - **YAML** — the whole room as YAML, for anything the forms do not cover.
 

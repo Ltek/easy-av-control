@@ -11,7 +11,8 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../types";
 import type { Room } from "./model";
 import { t } from "./strings";
-import { FLOW_DETAILS, HEADERS, NESTED, groups, hiddenRow, rowStatuses, stateRole, type Live, type Row, type RowStatus } from "./flow-live";
+import { laneColor } from "./reports-model";
+import { FLOW_DETAILS, HEADERS, NESTED, groups, hiddenRow, rowStatuses, type Live, type Row, type RowStatus } from "./flow-live";
 import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
 
 type DeviceStates = Record<string, { group: string; value: string | null }>;
@@ -583,6 +584,15 @@ export class EasyAvControlFlow extends LitElement {
     const header = HEADERS.has(row.kind);
     const classes = [nested ? "nested" : "", header ? "header" : "", row.kind, status ? `s-${status}` : ""];
     const state = row.kind === "device" && row.device ? this._states[row.device as string] : undefined;
+    // The device's own status, in the colours Reports draws it in: its chip left of the number, and the number
+    const shade = state?.value ? laneColor(state.value, state.group) : "";
+    const chip = state?.value
+      ? html`<span class="state-chip d-${shade}" title=${state.value}
+          >${["on", "off", "starting", "stopping", "error"].includes(state.group)
+            ? this._t(`flow.group.${state.group}`)
+            : state.value}</span
+        >`
+      : nothing;
     return html`<li class=${classes.join(" ")}>
       <span class="time"
         >${status === "done"
@@ -593,21 +603,15 @@ export class EasyAvControlFlow extends LitElement {
               ? html`<ha-icon class="mark" icon="mdi:close"></ha-icon>`
             : showTime
               ? this._time(row.at)
-              : ""}</span
+              : ""}${chip}</span
       >
       ${header
-        ? html`<span class="index">${row.kind === "device" ? row.index : row.kind === "checks" ? "✓" : "≡"}</span>`
+        ? html`<span class="index ${shade ? `d-${shade}` : ""}">${row.kind === "device" ? row.index : row.kind === "checks" ? "✓" : "≡"}</span>`
         : html`<ha-icon class="icon" .icon=${ICONS[row.kind] ?? "mdi:circle-small"}></ha-icon>`}
       <span class="body">
         <span class="what"
           >${row.kind === "device"
-            ? html`${this._device(row.device)}${state?.value
-                ? html`<span class="state-chip r-${stateRole(state.group)}" title=${state.value}
-                    >${["on", "off", "starting", "stopping", "error"].includes(state.group)
-                      ? this._t(`flow.group.${state.group}`)
-                      : state.value}</span
-                  >`
-                : nothing}`
+            ? html`${this._device(row.device)}`
             : row.kind === "steps"
               ? this._t("flow.steps")
               : row.kind === "checks"
@@ -699,6 +703,52 @@ export class EasyAvControlFlow extends LitElement {
     }
     const others = Object.entries(this.room.activities ?? {}).filter(([id]) => id !== this.activityId);
     return html`
+      <div class="bar-row">
+        <span class="bar-label">${this._t("flow.view")}</span>
+        <div class="modes" role="tablist">
+          ${(["start", "stop", "monitor"] as Mode[]).map(
+            (mode) => html`<button
+              role="tab"
+              class=${this._mode === mode ? "active" : ""}
+              aria-selected=${this._mode === mode ? "true" : "false"}
+              @click=${() => (this._mode = mode)}
+            >
+              ${this._t(`flow.mode_${mode}`)}
+            </button>`,
+          )}
+        </div>
+        <span class="bar-hint">${this._t("flow.view_hint")}</span>
+      </div>
+      ${this._mode === "start" && others.length
+        ? html`<div class="bar-row">
+            <span class="bar-label">${this._t("flow.from_label")}</span>
+            <div class="modes" role="radiogroup" aria-label=${this._t("flow.from_label")}>
+              <button role="radio" aria-checked=${!this._from ? "true" : "false"} class=${!this._from ? "active" : ""} @click=${() => (this._from = undefined)}>
+                ${this._t("flow.from_idle_chip")}
+              </button>
+              ${others.map(
+                ([id, activity]) => html`<button
+                  role="radio"
+                  aria-checked=${this._from === id ? "true" : "false"}
+                  class=${this._from === id ? "active" : ""}
+                  @click=${() => (this._from = id)}
+                >
+                  ${activity.name || id}
+                </button>`,
+              )}
+            </div>
+            <span class="bar-hint">${this._t("flow.from_hint")}</span>
+          </div>`
+        : nothing}
+      <div class="bar-row">
+        <span class="bar-label">${this._t("flow.detail_row")}</span>
+        <div class="modes">
+          <button class="chip ${this._showDetails ? "on" : ""}" aria-pressed=${this._showDetails ? "true" : "false"} @click=${() => (this._showDetails = !this._showDetails)}>
+            <ha-icon icon=${this._showDetails ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>${this._t("flow.details_chip")}
+          </button>
+        </div>
+        <span class="bar-hint">${this._t("flow.detail_hint")}</span>
+      </div>
       <details class="ltek-sub options">
         <summary><ha-icon icon="mdi:tune-variant"></ha-icon>${this._t("flow.options")}</summary>
         <div class="ltek-sub-body">
@@ -717,38 +767,6 @@ export class EasyAvControlFlow extends LitElement {
           )}
         </div>
       </details>
-      <div class="modes" role="tablist">
-        ${(["start", "stop", "monitor"] as Mode[]).map(
-          (mode) => html`<button
-            role="tab"
-            class=${this._mode === mode ? "active" : ""}
-            aria-selected=${this._mode === mode ? "true" : "false"}
-            @click=${() => (this._mode = mode)}
-          >
-            ${this._t(`flow.mode_${mode}`)}
-          </button>`,
-        )}
-        <button class="chip ${this._showDetails ? "on" : ""}" @click=${() => (this._showDetails = !this._showDetails)}>
-          <ha-icon icon=${this._showDetails ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>${this._t("flow.details_chip")}
-        </button>
-        ${this._mode === "start" && others.length
-          ? html`<select
-              aria-label=${this._t("flow.from_label")}
-              @change=${(ev: Event) => {
-                const value = (ev.target as HTMLSelectElement).value;
-                this._from = value || undefined;
-              }}
-            >
-              <option value="" ?selected=${!this._from}>${this._t("flow.from_idle")}</option>
-              ${others.map(
-                ([id, activity]) =>
-                  html`<option value=${id} ?selected=${this._from === id}>
-                    ${this._t("flow.from", { activity: activity.name || id })}
-                  </option>`,
-              )}
-            </select>`
-          : nothing}
-      </div>
       ${this._renderBody()}
     `;
   }
@@ -780,7 +798,13 @@ export class EasyAvControlFlow extends LitElement {
         : this._t(background.length ? "flow.summary_stop_cut" : "flow.summary_stop", {
             seconds: this._seconds(Math.max(0, ...background)),
           });
-    return html`${this.live ? nothing : html`<div class="adder"><slot name=${`add-${this._mode}`}></slot></div>`}
+    return html`${this.live
+        ? nothing
+        : html`<div class="adder">
+            <span class="bar-label">${this._t("flow.add")}</span>
+            <slot name=${`add-${this._mode}`}></slot>
+            <p class="bar-hint">${this._t("flow.adders_hint")}</p>
+          </div>`}
       ${this._renderRows(flow.rows)}
       ${this._detailsOn ? html`<p class="summary">${summary}</p>` : nothing}`;
   }
@@ -893,45 +917,64 @@ export class EasyAvControlFlow extends LitElement {
     }
     /* A device's state now, as a chip beside its name */
     .state-chip {
-      display: inline-block;
-      margin-left: var(--ltek-sp-2);
+      display: block;
+      width: fit-content;
+      margin: 3px 0 0 auto;
       padding: 0 8px;
       border-radius: 10px;
       border: 1px solid currentColor;
       font-size: var(--ltek-fs-tiny);
       font-weight: var(--ltek-fw-medium);
-      vertical-align: 1px;
+      line-height: 16px;
       color: var(--secondary-text-color);
     }
-    .state-chip.r-on {
-      color: var(--state-icon-active-color, var(--state-active-color, var(--ltek-c-accent)));
+    /* A device's status in the colours of the Reports time line: off red, standby grey, starting / warming
+       yellow, idle blue, on green; the number follows its chip */
+    .d-off {
+      color: var(--red-color, #f44336);
+      border-color: currentColor;
     }
-    .state-chip.r-busy {
-      color: var(--warning-color, #ffa600);
+    .d-standby {
+      color: var(--grey-color, #9e9e9e);
+      border-color: currentColor;
     }
-    .state-chip.r-error {
-      color: var(--error-color, #db4437);
-    }
-    .state-chip.r-unavailable {
-      color: var(--state-unavailable-color, var(--disabled-text-color, #6f6f6f));
-    }
-    /* Step number and icon: yellow while it runs, green done, red failed */
-    li.s-active .icon,
-    li.s-active .index,
-    li.s-active .mark {
-      /* Yellow that also shows on the light theme: a deeper yellow with a faint outline */
+    .d-busy {
       color: #f5b800;
       border-color: currentColor;
-      filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
     }
+    .d-idle {
+      color: var(--blue-color, #2196f3);
+      border-color: currentColor;
+    }
+    .d-on {
+      color: var(--green-color, #4caf50);
+      border-color: currentColor;
+    }
+    .d-error {
+      color: var(--red-color, #f44336);
+      border-style: dashed;
+    }
+    .d-unavailable {
+      color: var(--state-unavailable-color, var(--disabled-text-color, #8a8a8a));
+      border-style: dashed;
+    }
+    /* The step's icon: green once the step is reached (as the flag of "Room: starting"), red where it failed; the
+       spinner at the left is yellow while it runs. The number of a device is its status (above) */
+    li.s-active .icon,
     li.s-done .icon,
-    li.s-done .index,
+    li.s-active:not(.device) .index,
+    li.s-done:not(.device) .index,
     li.s-done .mark {
       color: var(--green-color, #4caf50);
       border-color: currentColor;
     }
+    li.s-active .mark {
+      /* Yellow that also shows on the light theme: a deeper yellow with a faint outline */
+      color: #f5b800;
+      filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
+    }
     li.s-failed .icon,
-    li.s-failed .index,
+    li.s-failed:not(.device) .index,
     li.s-failed .mark {
       color: var(--red-color, #f44336);
       border-color: currentColor;
@@ -1023,7 +1066,37 @@ export class EasyAvControlFlow extends LitElement {
       background: var(--secondary-background-color);
     }
     .adder {
-      margin: 4px 0 10px;
+      margin: 10px 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--divider-color);
+    }
+    .bar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      margin-bottom: 10px;
+    }
+    .bar-row .modes {
+      margin-bottom: 0;
+    }
+    .bar-label {
+      min-width: 88px;
+      font-size: var(--ltek-fs-small);
+      font-weight: var(--ltek-fw-semibold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--secondary-text-color);
+    }
+    .bar-hint {
+      flex-basis: 100%;
+      margin: 0;
+      font-size: var(--ltek-fs-small);
+      color: var(--secondary-text-color);
+    }
+    .adder .bar-label {
+      display: block;
+      margin-bottom: 4px;
     }
     .acts .move {
       --mdc-icon-size: 16px;

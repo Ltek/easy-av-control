@@ -1,5 +1,24 @@
 # Changelog
 
+## v2026.11.30.44
+
+**Changed**
+- **Startup and Shutdown show the hold time left.** Both buttons are held for 3 seconds: the button fills up
+  (green for Startup, red for Shutdown, as the buttons in Plex Center do) and counts down the seconds left in its
+  centre. Letting go sooner does nothing. Shutdown used to be a tap; it is a hold now. With the keyboard (Enter or
+  Space) a button acts at once.
+- **Reports, Runs: the Show filter is chips** (Startups and shutdowns, Startup, Shutdown), not a dropdown.
+- **Reports, a run you open moves to the top of its list**, with its chart, and an accent line under the chart(s)
+  separates it from the other runs.
+- **The Flow's top is explained.** *Show* (Startup, Shutdown, Monitoring: which sequence the Flow lays out),
+  *Starting from* (chips for idle and each other activity, instead of a dropdown), *Detail* (the Details chip, with
+  the list of what counts as a detail renamed "Choose which rows count as detail") and *Add to this Flow* (the
+  buttons that add a device, a check or an action; they are not filters). Each says what it does.
+- **A device's status in the Flow:** its chip is now left of the number, and the number takes the colours of the
+  Reports time line (off red, standby grey, starting or warming yellow, idle blue, on green). A step's icon turns
+  green once the step is reached (like the flag of "Room: starting"), red where a start failed; the spinner at the
+  left stays yellow while it runs.
+
 ## v2026.11.30.43
 
 **Changed**

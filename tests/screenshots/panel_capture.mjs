@@ -191,6 +191,19 @@ await settle(800);
 await page.getByRole('button', { name: /^TV/ }).first().click();
 await settle(3000);
 await shotBoth('activity');
+// Holding Shutdown: the button fills up and counts down (let go before it is done)
+{
+  const stopButton = page.locator('easy-av-control-room-editor button.run-btn.shutdown');
+  await stopButton.scrollIntoViewIfNeeded();
+  await stopButton.hover();
+  await page.mouse.down();
+  await settle(1300);
+  await page.screenshot({ path: path.join(OUT, 'panel-activity-hold.png') });
+  console.log('saved', path.join(OUT, 'panel-activity-hold.png'));
+  await page.mouse.up();
+  await settle(400);
+  await page.evaluate(() => window.scrollTo({ top: 0 }));
+}
 // The header's lock opens the General settings; Cancel drops the edit
 await page.locator('easy-av-control-room-editor button.gen-lock').click();
 await settle(800);

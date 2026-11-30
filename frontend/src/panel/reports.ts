@@ -226,13 +226,20 @@ export class EasyAvControlReports extends LitElement {
     if (!runs.length) return html`<p class="ltek-hint">${this._t("rep.no_runs")}</p>`;
     const filtered = runs.filter((r) => this._mode === "all" || r.mode === this._mode);
     const groups = runGroups(filtered).sort((a, b) => (last(a.runs).at < last(b.runs).at ? 1 : -1));
-    return html`<div class="ltek-row">
+    return html`<div class="ltek-row show-row">
         <label class="lbl">${this._t("rep.show")}</label>
-        <select @change=${(ev: Event) => (this._mode = (ev.target as HTMLSelectElement).value as typeof this._mode)}>
+        <div class="mode-chips" role="radiogroup" aria-label=${this._t("rep.show")}>
           ${(["all", "start", "stop"] as const).map(
-            (m) => html`<option value=${m} ?selected=${this._mode === m}>${this._t(`rep.mode_${m}`)}</option>`,
+            (m) => html`<button
+              role="radio"
+              aria-checked=${this._mode === m ? "true" : "false"}
+              class="mode-chip ${this._mode === m ? "active" : ""}"
+              @click=${() => (this._mode = m)}
+            >
+              ${this._t(`rep.mode_${m}`)}
+            </button>`,
           )}
-        </select>
+        </div>
       </div>
       <div class="ltek-list">
         ${groups.map(({ key, runs: list }) => {
@@ -252,10 +259,22 @@ export class EasyAvControlReports extends LitElement {
               ${this._spark(list.map((r) => ({ seconds: r.seconds, ok: runOk(r), warn: r.result === "warning" })), s.typical)}
               <ha-icon class="ltek-act chev" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
             </button>
-            ${open ? html`<div class="runs">${[...list].reverse().map((run) => this._renderRun(run, s.typical))}</div>` : nothing}
+            ${open ? this._renderRunList([...list].reverse(), s.typical) : nothing}
           </div>`;
         })}
       </div>`;
+  }
+
+  /** A group's runs, newest first. A run you have opened moves to the top with its chart, and an accent line under
+   *  the charts separates them from the rest of the list. */
+  private _renderRunList(runs: Run[], typical: number | null): TemplateResult {
+    const opened = runs.filter((r) => this._expanded.has(`run:${r.at}`));
+    const rest = runs.filter((r) => !this._expanded.has(`run:${r.at}`));
+    return html`<div class="runs">
+      ${opened.map((run) => this._renderRun(run, typical))}
+      ${opened.length && rest.length ? html`<div class="runs-divider" role="separator"></div>` : nothing}
+      ${rest.map((run) => this._renderRun(run, typical))}
+    </div>`;
   }
 
   private _renderRun(run: Run, typical: number | null): TemplateResult {
@@ -743,6 +762,35 @@ export class EasyAvControlReports extends LitElement {
         height: 10px;
         border-radius: 3px;
         display: inline-block;
+      }
+      .show-row {
+        align-items: center;
+      }
+      .mode-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .mode-chip {
+        font: inherit;
+        font-size: var(--ltek-fs-body);
+        padding: 4px 14px;
+        border-radius: 16px;
+        border: 1px solid var(--divider-color);
+        background: none;
+        color: var(--primary-text-color);
+        cursor: pointer;
+      }
+      .mode-chip.active {
+        background: var(--ltek-c-accent);
+        border-color: var(--ltek-c-accent);
+        color: var(--ltek-c-on-accent);
+      }
+      .runs-divider {
+        height: 2px;
+        margin: var(--ltek-sp-3) 0;
+        border-radius: 1px;
+        background: var(--ltek-c-accent);
       }
       .lane-wrap {
         position: relative;

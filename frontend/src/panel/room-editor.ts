@@ -94,6 +94,9 @@ const CARD_ICONS: Record<string, string> = {
 const SHORT = slider(120);
 
 /** A device's settings, in order: [panel title key, icon]; its hint key is in DEVICE_HINTS. */
+/** How long Startup and Shutdown are held (ms) */
+const HOLD_MS = 3000;
+
 const DEVICE_SECTIONS: [string, string][] = [
   ["section_device", "mdi:television"],
   ["section_state", "mdi:state-machine"],
@@ -170,6 +173,8 @@ export class EasyAvControlRoomEditor extends LitElement {
   /** The outlet a device had when it was unticked, to bring back when it is ticked again */
   private _powerMemo = new Map<string, Obj>();
   private _holdTimer?: number;
+  private _holdTick?: number;
+  private _holdButton?: HTMLElement;
   /** One panel open at a time (design guide): per page, the open one ("" = none); absent = the first one */
   private _openPanel = new Map<string, string>();
   /** While a page renders: the first panel that may start open */
@@ -207,6 +212,7 @@ export class EasyAvControlRoomEditor extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._endHold();
     this._unwatchRun();
   }
 
@@ -468,26 +474,55 @@ export class EasyAvControlRoomEditor extends LitElement {
       ${this._notice ? html`<div class="notice">${this._notice}</div>` : nothing}`;
   }
 
-  /** Startup (held 3 s, so a stray tap starts nothing) and Shutdown, beside the activity's name. */
+  private _endHold(): void {
+    window.clearTimeout(this._holdTimer);
+    window.clearInterval(this._holdTick);
+    this._holdTimer = undefined;
+    this._holdTick = undefined;
+    this._holdButton?.classList.remove("holding");
+    this._holdButton = undefined;
+  }
+
+  /** Startup and Shutdown (each held 3 s, so a stray tap does nothing), beside the activity's name. */
   private _runButtons(id: string): TemplateResult {
     const saved = Boolean(this.saved?.activities?.[id]) && this.saved?.activities?.[id]?.enabled !== false;
     const activity = this.room.activities?.[id] ?? {};
     const enabled = activity.enabled !== false;
-    const startHold = (ev: PointerEvent) => {
-      const button = ev.currentTarget as HTMLElement;
-      button.setPointerCapture?.(ev.pointerId);
-      button.classList.add("holding");
-      this._holdTimer = window.setTimeout(() => {
-        button.classList.remove("holding");
-        this._holdTimer = undefined;
-        void this.hass.callService("easy_av_control", "start_activity", { room: this.roomId, activity: id });
-      }, 3000);
-    };
-    const cancelHold = (ev: Event) => {
-      (ev.currentTarget as HTMLElement).classList.remove("holding");
-      window.clearTimeout(this._holdTimer);
-      this._holdTimer = undefined;
-    };
+    // Held for HOLD_MS: the button fills up and counts down what is left; letting go sooner does nothing
+    const hold = (action: () => void) => ({
+      down: (ev: PointerEvent) => {
+        const button = ev.currentTarget as HTMLElement;
+        if (ev.button > 0) return;
+        this._endHold();
+        button.setPointerCapture?.(ev.pointerId);
+        button.style.setProperty("--hold-ms", `${HOLD_MS}ms`);
+        button.classList.add("holding");
+        const left = button.querySelector<HTMLElement>(".left");
+        const began = performance.now();
+        const tick = () => {
+          if (left) left.textContent = `${Math.max(0, (HOLD_MS - (performance.now() - began)) / 1000).toFixed(1)} s`;
+        };
+        tick();
+        this._holdTick = window.setInterval(tick, 100);
+        this._holdButton = button;
+        this._holdTimer = window.setTimeout(() => {
+          this._endHold();
+          try {
+            navigator.vibrate?.(30);
+          } catch {
+            /* no vibration here */
+          }
+          action();
+        }, HOLD_MS);
+      },
+      cancel: () => this._endHold(),
+      // A keyboard cannot hold: Enter or Space acts at once
+      key: (ev: MouseEvent) => {
+        if (ev.detail === 0) action();
+      },
+    });
+    const start = hold(() => void this.hass.callService("easy_av_control", "start_activity", { room: this.roomId, activity: id }));
+    const stop = hold(() => void this.hass.callService("easy_av_control", "stop_activity", { room: this.roomId }));
     return html`<span class="run-buttons">
       <label class="enabled-toggle ${enabled ? "" : "off"}" title=${this._t("act_enabled_hint")}>
         <input
@@ -502,20 +537,28 @@ export class EasyAvControlRoomEditor extends LitElement {
         class="run-btn startup"
         title=${`${this._t("act_hold")}. ${this._t("act_saved_only")}`}
         ?disabled=${!saved}
-        @pointerdown=${startHold}
-        @pointerup=${cancelHold}
-        @pointerleave=${cancelHold}
-        @pointercancel=${cancelHold}
+        @pointerdown=${start.down}
+        @pointerup=${start.cancel}
+        @pointerleave=${start.cancel}
+        @pointercancel=${start.cancel}
+        @click=${start.key}
         @contextmenu=${(ev: Event) => ev.preventDefault()}
       >
-        <span class="fill"></span><ha-icon icon="mdi:play"></ha-icon>${this._t("act_startup")}
+        <span class="fill"></span><ha-icon icon="mdi:play"></ha-icon><span class="lbl">${this._t("act_startup")}</span
+        ><span class="left" aria-hidden="true"></span>
       </button>
       <button
         class="run-btn shutdown"
-        title=${this._t("act_shutdown")}
-        @click=${() => this.hass.callService("easy_av_control", "stop_activity", { room: this.roomId })}
+        title=${this._t("act_hold_stop")}
+        @pointerdown=${stop.down}
+        @pointerup=${stop.cancel}
+        @pointerleave=${stop.cancel}
+        @pointercancel=${stop.cancel}
+        @click=${stop.key}
+        @contextmenu=${(ev: Event) => ev.preventDefault()}
       >
-        <ha-icon icon="mdi:stop"></ha-icon>${this._t("act_shutdown")}
+        <span class="fill"></span><ha-icon icon="mdi:stop"></ha-icon><span class="lbl">${this._t("act_shutdown")}</span
+        ><span class="left" aria-hidden="true"></span>
       </button>
     </span>`;
   }
@@ -3082,16 +3125,42 @@ export class EasyAvControlRoomEditor extends LitElement {
     button.run-btn > * {
       position: relative;
     }
-    /* Held: fills up over the 3 seconds */
+    /* Held: the button fills up over the 3 seconds (as the buttons of Plex Center do) and counts down what is left */
     button.run-btn .fill {
       position: absolute;
       inset: 0;
-      width: 0;
-      background: color-mix(in srgb, var(--green-color, #4caf50) 30%, transparent);
+      clip-path: inset(0 100% 0 0);
+      background: color-mix(in srgb, var(--green-color, #4caf50) 45%, transparent);
+    }
+    button.run-btn.shutdown .fill {
+      background: color-mix(in srgb, var(--red-color, #f44336) 45%, transparent);
     }
     button.run-btn.holding .fill {
-      width: 100%;
-      transition: width 3s linear;
+      animation: hold-fill var(--hold-ms, 3000ms) linear forwards;
+    }
+    @keyframes hold-fill {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0 0 0 0);
+      }
+    }
+    button.run-btn .left {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-weight: var(--ltek-fw-semibold);
+      font-variant-numeric: tabular-nums;
+    }
+    button.run-btn.holding .left {
+      display: flex;
+    }
+    button.run-btn.holding ha-icon,
+    button.run-btn.holding .lbl {
+      visibility: hidden;
     }
     /* Start of the Remote control card's settings */
     .card-divider {
