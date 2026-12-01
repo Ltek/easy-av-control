@@ -152,6 +152,7 @@ async def test_a_start_goes_on_being_recorded_until_every_device_is_on_and_every
     assert [seg["value"] for seg in lane["segments"]] == ["standby", "warming", "on"]
     assert lane["segments"][1]["end"] == lane["segments"][2]["start"] > ran, "warming lasted until it came on"
     assert recorder._tail_unsub is not None, "the picture has not locked yet"
+    assert lane["waiting"] == ["video"], "the lock that has not happened is listed"
     assert run["recorded"] >= lane["segments"][2]["start"]
 
     await asyncio.sleep(0.2)
@@ -160,6 +161,7 @@ async def test_a_start_goes_on_being_recorded_until_every_device_is_on_and_every
     [lock] = lane["locks"]
     assert lock["kind"] == "video" and lock["value"] == "4k_3840_60" and lock["ms"] > lane["segments"][2]["start"] * 1000
     assert recorder._tail_unsub is None, "everything is on and locked: recording stopped"
+    assert lane["waiting"] == [], "nothing is waited for any more"
     assert lane["segments"][-1]["end"] >= lock["ms"] / 1000 - 0.1, "the lane lasts to the end of the recording"
     assert run["recorded"] >= lock["ms"] / 1000 - 0.1
 

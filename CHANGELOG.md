@@ -1,5 +1,23 @@
 # Changelog
 
+## v2026.11.30.46
+
+**Fixed**
+- **Flow: a device's steps follow its status.** The icons of the steps under a device (the power icon, for one)
+  turn grey while the device is off, on standby or unavailable, even when the run reached them. They stayed green
+  when Easy AV Control still counted the activity as running after the devices had been switched off.
+- **A select device with nothing to pick** (the Harmony hub offers only `power_off` while it has lost its
+  activities) is no longer skipped without a word: the run reports a warning naming the options. Before, it
+  called `homeassistant.turn_on` on the select, which does nothing, and the run showed OK.
+
+**Changed**
+- **Flow: the green check marks are gone** from the time column. The icon colours already show what is done; the
+  time shows instead. The spinner (running) and the cross (failed) stay.
+- **Reports: a lock that did not happen says so.** A lane whose video or audio check never locked while the run
+  was recorded now shows "no audio lock" (or "no video lock") above its bar, instead of showing nothing. The
+  StormAudio's stream type stays `None` until something plays, so a start that ends at the Android TV home screen
+  has no audio lock.
+
 ## v2026.11.30.45
 
 **Changed**

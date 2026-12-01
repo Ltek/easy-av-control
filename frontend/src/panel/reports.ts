@@ -365,7 +365,8 @@ export class EasyAvControlReports extends LitElement {
     const last = lane.segments.length ? lane.segments[lane.segments.length - 1].end : 0;
     const unrecorded = total - last > Math.max(0.05, total * 0.03) ? last : null;
     const locks = lane.locks ?? [];
-    return html`<div class="phase lane ${locks.length ? "has-locks" : ""}">
+    const waiting = lane.waiting ?? [];
+    return html`<div class="phase lane ${locks.length || waiting.length ? "has-locks" : ""}">
       <span class="phase-name" title=${lane.entity_id}>${lane.name}</span>
       <span class="lane-wrap">
         <span class="track lane-track"
@@ -393,6 +394,11 @@ export class EasyAvControlReports extends LitElement {
             ></span>`
           : nothing}
         ${locks.map((lock) => this._renderLock(lock, total))}
+        ${waiting.map(
+          (kind) => html`<span class="lock-none" title=${this._t("rep.lock_none_hint", { time: duration(total) })}
+            >${this._t(`rep.lock_none_${kind}`)}</span
+          >`,
+        )}
       </span>
       <span class="phase-time" title=${this._t("rep.took")}>${label}</span>
     </div>`;
@@ -808,6 +814,19 @@ export class EasyAvControlReports extends LitElement {
       }
       .phase.lane.has-locks {
         margin-top: 12px;
+      }
+      .lock-none {
+        position: absolute;
+        right: 0;
+        bottom: 100%;
+        margin-bottom: 1px;
+        white-space: nowrap;
+        font-size: 10px;
+        line-height: 1;
+        padding: 1px 4px;
+        border-radius: 3px;
+        color: var(--secondary-text-color);
+        border: 1px dashed var(--divider-color);
       }
       .lock {
         position: absolute;

@@ -589,6 +589,11 @@ export class EasyAvControlFlow extends LitElement {
     const state = row.kind === "device" && row.device ? this._states[row.device as string] : undefined;
     // The device's own status, in the colours Reports draws it in: its chip left of the number, and the number
     const shade = state?.value ? laneColor(state.value, state.group) : "";
+    // A step under a device follows that device's status too: grey while it is off, whatever the run reached
+    const owner = row.kind === "device" ? row : group?.kind === "device" ? group : undefined;
+    const ownerState = owner?.device ? this._states[owner.device as string] : undefined;
+    const ownerShade = ownerState?.value ? laneColor(ownerState.value, ownerState.group) : "";
+    if (["off", "standby", "unavailable"].includes(ownerShade)) classes.push("dev-off");
     // Standby, idle and unavailable are shown as the state says; the rest by its group
     const word = !state?.value
       ? ""
@@ -598,9 +603,7 @@ export class EasyAvControlFlow extends LitElement {
     const chip = state?.value ? html`<span class="state-chip d-${shade}" title=${state.value}>${word}</span>` : nothing;
     return html`<li class=${classes.join(" ")}>
       <span class="time"
-        >${status === "done"
-          ? html`<ha-icon class="mark" icon="mdi:check"></ha-icon>`
-          : status === "active"
+        >${status === "active"
             ? html`<ha-icon class="mark spin" icon="mdi:loading"></ha-icon>`
             : status === "failed"
               ? html`<ha-icon class="mark" icon="mdi:close"></ha-icon>`
@@ -991,6 +994,11 @@ export class EasyAvControlFlow extends LitElement {
     li.s-done .mark {
       color: var(--green-color, #4caf50);
       border-color: currentColor;
+    }
+    /* The device is off (or on standby, or gone): its steps are grey, whatever the run reached */
+    li.dev-off.s-active .icon,
+    li.dev-off.s-done .icon {
+      color: var(--secondary-text-color);
     }
     li.s-active .mark {
       /* Yellow that also shows on the light theme: a deeper yellow with a faint outline */

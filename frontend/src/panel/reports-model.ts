@@ -37,6 +37,8 @@ export interface Lane {
   /** When the run switched the device on (seconds into the run); null: it was on already. Missing in lanes of build .35. */
   sent?: number | null;
   locks?: LaneLock[];
+  /** The lock kinds that had not happened when the run was recorded ("audio": no stream played) */
+  waiting?: string[];
 }
 
 export type LaneColor = "off" | "standby" | "busy" | "idle" | "on" | "error" | "unavailable";

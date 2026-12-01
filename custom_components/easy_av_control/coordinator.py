@@ -2320,6 +2320,13 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 entity_id.split(".")[0], "select_option", {ATTR_ENTITY_ID: entity_id, "option": option}, context, "turn on"
             )
             return
+        if entity_id.startswith(("select.", "input_select.")):
+            # A select has no on service: without an option to pick, nothing would be sent (the Harmony hub
+            # offers only power_off while it has lost its activities)
+            state = self.hass.states.get(entity_id)
+            options = list(state.attributes.get("options") or []) if state else []
+            self._warn(f"turn on: {entity_id} offers no option to switch it on (options: {', '.join(options) or 'none'}), nothing was sent")
+            return
         domain, service = power_service(entity_id, on=True)
         await self._async_call(domain, service, {ATTR_ENTITY_ID: entity_id}, context, "turn on")
 

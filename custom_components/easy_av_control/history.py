@@ -231,6 +231,7 @@ class RunRecorder:
                 for lane in self.run.get("lanes", []):
                     if lane["device"] == lock["device"]:
                         lane["locks"].append({k: v for k, v in lock.items() if k not in ("_read", "done", "device")})
+                        lane["waiting"] = [kind for kind in lane.get("waiting", []) if kind != lock["kind"]]
         self._extend_lanes(self._now())
         if (history := history_of(self._hass)) is not None:
             history._save()
@@ -329,7 +330,15 @@ class RunRecorder:
                 if lock["device"] == lane["device"] and "ms" in lock
             ]
             lanes.append(
-                {**{k: v for k, v in lane.items() if k != "_read"}, "sent": sent_at(self.events, lane["device"]), "locks": locks}
+                {
+                    **{k: v for k, v in lane.items() if k != "_read"},
+                    "sent": sent_at(self.events, lane["device"]),
+                    "locks": locks,
+                    # The checks that had not happened when the run was recorded (no stream was playing, say)
+                    "waiting": [
+                        lock["kind"] for lock in self._locks if lock["device"] == lane["device"] and "ms" not in lock
+                    ],
+                }
             )
         if lanes:
             self.run["lanes"] = lanes

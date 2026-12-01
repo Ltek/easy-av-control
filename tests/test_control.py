@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import voluptuous as vol
 
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .common import BEAMER, ONKYO, VU, Devices, living_room, setup
@@ -807,3 +807,24 @@ async def test_live_flow_states_and_the_device_being_switched(
     await coordinator.async_start_activity("wz", "tv")
     remove()
     assert set(seen) <= {"onkyo", "beamer", "vu"} and seen
+
+
+async def test_a_select_without_an_option_to_switch_on_is_not_silently_skipped(hass: HomeAssistant, devices: Devices) -> None:
+    """The Harmony hub offers only power_off while it has lost its activities: nothing can be picked, and the run says so."""
+    coordinator = await setup(hass, devices, living_room())
+    hass.states.async_set("select.harmony_hub_activities", "unknown", {"options": ["power_off"]})
+    calls: list[tuple[str, str]] = []
+    warnings: list[str] = []
+
+    async def record(domain, service, data, context, label, target=None) -> None:
+        calls.append((domain, service))
+
+    coordinator._async_call = record  # type: ignore[method-assign]
+    coordinator._warn = warnings.append  # type: ignore[method-assign]
+    await coordinator._async_power_on("select.harmony_hub_activities", Context())
+    assert calls == [], "homeassistant.turn_on does nothing on a select"
+    assert len(warnings) == 1 and "power_off" in warnings[0]
+
+    hass.states.async_set("select.harmony_hub_activities", "power_off", {"options": ["power_off", "On"]})
+    await coordinator._async_power_on("select.harmony_hub_activities", Context())
+    assert calls == [("select", "select_option")]
