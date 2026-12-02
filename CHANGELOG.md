@@ -1,5 +1,15 @@
 # Changelog
 
+## v2026.12.02.48
+
+**Fixed**
+- **Reports: a start's total is the time until the room is ready.** The total on a run's row (and the typical
+  time, range and bars of its group) was the time Easy AV Control's own steps took, about 14 s, while the chart
+  below it showed the JVC warming for 38 s. For a start that was followed to the end it is now the time until every
+  device said on and every video lock happened (about 38 s). The audio lock is left out, because it waits for
+  something to play. Failed runs, shutdowns and runs from before the lanes were followed to the end keep their own
+  time.
+
 ## v2026.12.02.47
 
 **New**

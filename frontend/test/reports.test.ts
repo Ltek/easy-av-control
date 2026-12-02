@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { deviation, duration, exportFileName, fileStamp, laneColor, laneOnAt, laneTook, lockTime, runGroups, stats, type Lane, type Run } from "../src/panel/reports-model";
+import { deviation, duration, exportFileName, fileStamp, laneColor, laneOnAt, laneTook, lockTime, runGroups, runSeconds, stats, type Lane, type Run } from "../src/panel/reports-model";
 
 test("stats use only the good times; failures are counted", () => {
   const s = stats([
@@ -96,4 +96,14 @@ test("an exported file is named by the run it holds, in local time, or says mult
   assert.ok(name.indexOf(fileStamp("2026-11-27T21:01:16.870173+00:00")) < name.indexOf("-to-"), "oldest first");
   assert.ok(name.endsWith(`-to-${fileStamp("2026-11-29T19:16:08.387944+00:00")}.json`), "newest last");
   assert.equal(exportFileName([]), "easy-av-control-report-multi-0-runs.json");
+});
+
+test("a start's total runs until every device is on and every video lock happened", () => {
+  const lane = (on: number, locks: { kind: "video" | "audio"; ms: number }[] = []): Lane =>
+    ({ device: "d", name: "D", entity_id: "x", segments: [{ start: 0, value: "off", group: "off", end: on }, { start: on, value: "on", group: "on", end: 60 }], locks: locks.map((k) => ({ ...k, entity_id: "e", value: "v" })) }) as Lane;
+  const run = { seconds: 13.8, mode: "start", result: "ok", recorded: 52.1, lanes: [lane(37.7, [{ kind: "video", ms: 37672 }]), lane(8), lane(16, [{ kind: "audio", ms: 52075 }])] } as unknown as Run;
+  assert.equal(runSeconds(run), 37.7, "the audio lock waits for a stream and is left out");
+  assert.equal(runSeconds({ ...run, result: "error" } as Run), 13.8, "a failed run keeps its own time");
+  assert.equal(runSeconds({ ...run, recorded: undefined } as Run), 13.8, "not followed to the end");
+  assert.equal(runSeconds({ ...run, mode: "stop" } as Run), 13.8);
 });

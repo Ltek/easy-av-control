@@ -14,6 +14,7 @@ import {
   duration,
   exportFileName,
   laneColor,
+  runSeconds,
   laneOnAt,
   laneTook,
   lockTime,
@@ -254,7 +255,7 @@ export class EasyAvControlReports extends LitElement {
       <div class="ltek-list">
         ${groups.map(({ key, runs: list }) => {
           const first = list[0];
-          const s = stats(list.map((r) => ({ seconds: r.seconds, ok: runOk(r) })));
+          const s = stats(list.map((r) => ({ seconds: runSeconds(r), ok: runOk(r) })));
           const open = this._expanded.has(key);
           return html`<div class="ltek-item group ${open ? "open" : ""}">
             <button class="row" @click=${() => this._toggle(key)}>
@@ -266,7 +267,7 @@ export class EasyAvControlReports extends LitElement {
                 >
                 ${this._stats(s)}
               </span>
-              ${this._spark(list.map((r) => ({ seconds: r.seconds, ok: runOk(r), warn: r.result === "warning" })), s.typical)}
+              ${this._spark(list.map((r) => ({ seconds: runSeconds(r), ok: runOk(r), warn: r.result === "warning" })), s.typical)}
               <ha-icon class="ltek-act chev" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
             </button>
             ${open ? this._renderRunList([...list].reverse(), s.typical) : nothing}
@@ -290,11 +291,12 @@ export class EasyAvControlReports extends LitElement {
   private _renderRun(run: Run, typical: number | null): TemplateResult {
     const key = `run:${run.at}`;
     const open = this._expanded.has(key);
-    const dev = deviation(run.seconds, typical);
+    const took = runSeconds(run);
+    const dev = deviation(took, typical);
     return html`<div class="run">
       <button class="run-row" @click=${() => this._toggle(key)}>
         <span class="when">${this._when(run.at)}</span>
-        <span class="total"><b>${duration(run.seconds)}</b>${dev ? html` <span class="dev ${dev.startsWith("+") ? "slow" : "fast"}">${dev}</span>` : nothing}</span>
+        <span class="total"><b>${duration(took)}</b>${dev ? html` <span class="dev ${dev.startsWith("+") ? "slow" : "fast"}">${dev}</span>` : nothing}</span>
         <span class="ltek-badge ${RESULT_BADGE[run.result] ?? ""}">${this._t(`rep.result_${run.result}`)}</span>
         <ha-icon class="ltek-act" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
       </button>

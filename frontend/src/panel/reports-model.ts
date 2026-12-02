@@ -114,6 +114,20 @@ export interface Run {
   recorded?: number;
 }
 
+/**
+ * How long a run took: for a start that was followed to the end (``recorded``), until every device said on and
+ * every video lock had happened (the audio lock waits for something to play, so it is left out); else the time
+ * its own steps took. A failed run keeps its own time.
+ */
+export function runSeconds(run: Run): number {
+  if (run.mode !== "start" || run.recorded === undefined || !run.lanes?.length || (run.result !== "ok" && run.result !== "warning")) {
+    return run.seconds;
+  }
+  const on = run.lanes.map((lane) => laneOnAt(lane) ?? 0);
+  const video = run.lanes.flatMap((lane) => (lane.locks ?? []).filter((k) => k.kind === "video").map((k) => k.ms / 1000));
+  return Math.round(Math.max(run.seconds, ...on, ...video) * 10) / 10;
+}
+
 export interface DeviceEvent {
   at: string;
   /** on / off: the device's own time; picture / signal: how long a check took to pass */
