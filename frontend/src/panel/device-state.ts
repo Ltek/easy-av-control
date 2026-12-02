@@ -63,6 +63,7 @@ export const STATE_KEYS = [
   "timeout_off",
   "debounce",
   "on_failure",
+  "picture_ready",
 ] as const;
 
 /** What the device does when a key isn't set: the profile's value, else the engine's default. */
@@ -98,6 +99,7 @@ export function stateFormData(device: Device, detect: Detect | undefined): Obj {
     on_failure_on: failure(device, "turn_on"),
     on_failure_off: failure(device, "turn_off"),
     on_failure_picture: failure(device, "picture"),
+    picture_ready: device.picture_ready === true ? "yes" : device.picture_ready === false ? "no" : "auto",
   };
 }
 
@@ -121,6 +123,8 @@ export function applyStateForm(device: Device, values: Obj, detect: Detect | und
     out.timeout_off = Number(values.timeout_off);
   }
   if (values.debounce !== undefined && Number(values.debounce) !== d.debounce) out.debounce = Number(values.debounce);
+  if (values.picture_ready === "yes") out.picture_ready = true;
+  else if (values.picture_ready === "no") out.picture_ready = false;
   const on = (values.on_failure_on as string) || "warn";
   const off = (values.on_failure_off as string) || "warn";
   const picture = (values.on_failure_picture as string) || "warn";

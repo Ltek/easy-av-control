@@ -204,3 +204,51 @@ async def test_room_joins_an_area_of_the_same_name(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
     assert _room_device(hass, entry).area_id == area.id
+
+
+async def test_picture_ready_waits_for_the_devices_that_count(hass: HomeAssistant, devices: Devices) -> None:
+    """On when the activity is active and every counting device shows its picture; a device can opt out."""
+    from custom_components.easy_av_control import coordinator as module
+    from custom_components.easy_av_control.device_state import StateSource
+    from custom_components.easy_av_control.model import picture_ready_unique_id
+    from homeassistant.helpers import entity_registry as er
+
+    from .common import living_room, setup
+
+    hass.states.async_set("sensor.beamer_picture", "unknown")
+    hass.states.async_set("sensor.onkyo_picture", "no_signal")
+    sources = {
+        "beamer": StateSource("sensor.beamer_picture", {"on_unless": ["no_signal", "unknown"]}),
+        "onkyo": StateSource("sensor.onkyo_picture", {"on_unless": ["no_signal", "unknown"]}),
+    }
+    original = module.picture_ready_source
+    module.picture_ready_source = lambda hass_, profiles, device: (
+        None if device.get("picture_ready") is False
+        else next((s for k, s in sources.items() if k == ("beamer" if "epson" in device["entity_id"] else "onkyo")), None)
+    )
+    try:
+        coordinator = await setup(hass, devices, living_room())
+        entity_id = er.async_get(hass).async_get_entity_id("binary_sensor", "easy_av_control", picture_ready_unique_id("wz"))
+        assert entity_id and hass.states.get(entity_id).state == "off", "idle: not ready"
+        await coordinator.async_start_activity("wz", "tv")
+        await hass.async_block_till_done()
+        state = hass.states.get(entity_id)
+        assert state.state == "off", "active, but no picture yet"
+        assert sorted(state.attributes["waiting_for"]) == sorted(state.attributes["devices"]) and state.attributes["devices"]
+
+        hass.states.async_set("sensor.beamer_picture", "4k_3840_60")
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "off", "the second device still has no picture"
+        hass.states.async_set("sensor.onkyo_picture", "1080p24")
+        await hass.async_block_till_done()
+        state = hass.states.get(entity_id)
+        assert state.state == "on" and state.attributes["waiting_for"] == []
+
+        hass.states.async_set("sensor.beamer_picture", "no_signal")
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "off", "it follows the picture live"
+        await coordinator.async_stop_activity("wz")
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "off"
+    finally:
+        module.picture_ready_source = original

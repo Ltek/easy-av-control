@@ -1597,7 +1597,10 @@ export class EasyAvControlRoomEditor extends LitElement {
       { name: "delay_after_off", selector: SECONDS },
       { name: "turn_off_after", selector: slider(1800, 10) },
       ...(detect?.found?.picture
-        ? [{ name: "on_failure_picture", selector: { select: { mode: "dropdown", options: options("failure", ["warn", "stop"]) } } }]
+        ? [
+            { name: "on_failure_picture", selector: { select: { mode: "dropdown", options: options("failure", ["warn", "stop"]) } } },
+            { name: "picture_ready", selector: { select: { mode: "dropdown", options: options("picture_ready", ["auto", "yes", "no"]) } } },
+          ]
         : []),
     ];
     return html`${hasStatus ? nothing : html`<p class="ltek-hint">${this._t("state_fixed_only")}</p>`}

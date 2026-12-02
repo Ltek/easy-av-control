@@ -18,6 +18,8 @@ picture:
   fail: [No Source]
   debounce: 5
   timeout: 30
+  # The input often stays on No Source while the picture is up: the room's Picture ready follows the display
+  ready: false
 timeouts: {"on": 90, "off": 30}
 debounce: 2
 order: early

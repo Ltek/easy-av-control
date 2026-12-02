@@ -312,3 +312,10 @@ def test_classify_harmony_is_on_unless_powered_off():
     indicator = dp.load_profiles()["harmony"].indicator
     assert dp.classify(indicator, State("select.harmony_hub_activities", "power_off")) == dp.GROUP_OFF
     assert dp.classify(indicator, State("select.harmony_hub_activities", "On")) == dp.GROUP_ON
+
+
+def test_picture_ready_follows_the_display_not_the_lumagen():
+    """The Lumagen's input status often stays on No Source while the picture is up: it does not count by default."""
+    profiles = dp.load_profiles()
+    assert profiles["jvc_projector_ha"].data["picture"]["ready"] is True
+    assert profiles["lumagen"].data["picture"]["ready"] is False

@@ -116,6 +116,8 @@ PICTURE_SCHEMA = vol.All(vol.Schema(
         vol.Optional("fail", default=list): _STATES,
         vol.Optional("debounce", default=5.0): _SECONDS,
         vol.Optional("timeout", default=30.0): _SECONDS,
+        # Whether the room's "Picture ready" waits for this device (a device's own setting wins)
+        vol.Optional("ready", default=True): bool,
     }
 ), _picture_has_states)
 

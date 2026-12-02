@@ -90,6 +90,7 @@ WAIT_MODES: Final = [WAIT_STATUS, WAIT_TIME, WAIT_BOTH, WAIT_NONE]
 # A select device (Harmony activities): the option that turns it on, and the one that turns it off
 CONF_OPTION: Final = "option"
 CONF_OFF_OPTION: Final = "off_option"
+CONF_PICTURE_READY: Final = "picture_ready"
 DEFAULT_OFF_OPTION: Final = "power_off"
 # At shutdown, turn the device off this long after the shutdown, in the background (seats)
 CONF_TURN_OFF_AFTER: Final = "turn_off_after"

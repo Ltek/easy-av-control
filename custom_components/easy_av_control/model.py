@@ -93,6 +93,7 @@ from .const import (
     CONF_MONITOR,
     CONF_NAME,
     CONF_OFF_OPTION,
+    CONF_PICTURE_READY,
     CONF_ON_FAILURE,
     CONF_ON_START,
     CONF_ON_STOP,
@@ -285,6 +286,8 @@ DEVICE_SCHEMA = vol.Schema(
         # A select (Harmony activities): the option for on; for off, power_off
         vol.Optional(CONF_OPTION): str,
         vol.Optional(CONF_OFF_OPTION): str,
+        # Whether this device's picture check counts for the room's "Picture ready" (unset: its profile says)
+        vol.Optional(CONF_PICTURE_READY): bool,
         # Device states (no defaults: nothing is written while the automatic choice is kept)
         vol.Optional(CONF_PROFILE): vol.Match(r"^[a-z0-9_]+$"),
         vol.Optional(CONF_STATE_SOURCE): vol.Any(vol.All(str, vol.In([STATE_SOURCE_NONE])), STATE_SOURCE_SCHEMA),
@@ -759,12 +762,17 @@ def select_unique_id(room_id: str) -> str:
     return f"{DOMAIN}_select_{room_id}"
 
 
+def picture_ready_unique_id(room_id: str) -> str:
+    """Unique ID of a room's Picture ready sensor."""
+    return f"{DOMAIN}_picture_ready_{room_id}"
+
+
 def expected_unique_ids(rooms: dict[str, Any]) -> set[str]:
     """Unique IDs of all entities the configuration creates."""
     ids: set[str] = set()
     for room_id, room in rooms.items():
         ids.update(
-            (switch_unique_id(room_id), sensor_unique_id(room_id), select_unique_id(room_id))
+            (switch_unique_id(room_id), sensor_unique_id(room_id), select_unique_id(room_id), picture_ready_unique_id(room_id))
         )
         ids.update(
             scene_unique_id(room_id, activity_id)

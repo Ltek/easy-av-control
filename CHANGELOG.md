@@ -1,5 +1,16 @@
 # Changelog
 
+## v2026.12.02.47
+
+**New**
+- **Picture ready, a binary sensor per room.** On when the activity is active and the picture is up: every device
+  that counts shows its picture (the JVC's source display has a signal). A start ends when its steps are done,
+  which can be about 25 s before a projector has warmed up; automations and Plex Center can wait for this sensor
+  instead. Attributes: `devices`, `waiting_for`, `activity`.
+- **Which devices count.** A device counts when it has a picture check and does not opt out: **Device state,
+  Counts for Picture ready** (as the profile says, yes, no). A profile sets its default with `ready` in its
+  `picture` block; the Lumagen's is `false`, because its input status often stays on No Source.
+
 ## v2026.11.30.46
 
 **Fixed**

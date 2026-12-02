@@ -1058,6 +1058,20 @@ Shows the running activity and starts, switches or stops activities.
 
 An aborted start is also reported in **Settings → Repairs**; the entry disappears with the next start or stop of the room.
 
+### Binary sensor — Picture ready
+
+Per room. `on` when the activity is `active` **and** the picture is up: every device that counts shows its picture. It is off while the room starts, stops or is idle. The start ends when its steps are done, which can be well before a projector has warmed up (a JVC needs about 40 s): wait for this sensor to know the picture is there, e.g. before pressing play.
+
+| Attribute | Description |
+|-----------|-------------|
+| `devices` | The devices of the running activity that count |
+| `waiting_for` | Those that show no picture yet |
+| `activity` | The running activity, or `null` |
+
+A device counts when it has a picture check (its profile's `picture`, the same check the Reports mark as "Video locked") and does not opt out. The profile decides by default (`ready` in its `picture` block; the Lumagen's is `false`, because its input status often stays on *No Source* while the picture is up). Set it per device in its page, **Device state → Counts for Picture ready**: as the profile says, yes or no. An activity without a device that counts is ready as soon as it is active.
+
+The sensor follows the picture checks live, so it can drop for a moment when a device re-syncs on new content (a JVC shows no signal while it changes frame rate).
+
 ### Switch — Active
 
 `on` while an activity runs, starts or failed. `turn_on` starts the room's `default_activity`, else the last used activity (or the first one); `turn_off` stops. Exposed to KNX, its state drives the status LED of a wall button.

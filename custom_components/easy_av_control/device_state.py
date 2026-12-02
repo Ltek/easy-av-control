@@ -39,6 +39,7 @@ from .const import (
     CONF_DEBOUNCE,
     CONF_ENTITY_ID,
     CONF_ON_FAILURE,
+    CONF_PICTURE_READY,
     CONF_STATE,
     CONF_STATE_SOURCE,
     CONF_TIMEOUT,
@@ -172,6 +173,21 @@ def signal_source(
 ) -> tuple[StateSource, float] | None:
     """The device's audio signal (its profile's ``signal``) as a state source, with its timeout; or None."""
     return _block_source(hass, profiles, device, "signal")
+
+
+def picture_ready_source(
+    hass: HomeAssistant, profiles: dict[str, Profile], device: dict[str, Any]
+) -> StateSource | None:
+    """The device's picture check when it counts for the room's Picture ready: its own setting, else its
+    profile's (``ready``, true unless the profile says otherwise); None when it has no picture check."""
+    found = picture_source(hass, profiles, device)
+    if found is None:
+        return None
+    counts = device.get(CONF_PICTURE_READY)
+    if counts is None:
+        profile = profile_for_device(hass, profiles, device)
+        counts = bool(((profile.data.get("picture") if profile else None) or {}).get("ready", True))
+    return found[0] if counts else None
 
 
 def check_source(

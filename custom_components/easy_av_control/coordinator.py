@@ -204,6 +204,7 @@ from .device_state import (
     effective_source,
     failure_action,
     lock_reader,
+    picture_ready_source,
     picture_source,
     signal_source,
     wait_mode,
@@ -215,6 +216,7 @@ from .model import (
     activity_devices,
     async_validate_config,
     find_missing_entities,
+    picture_ready_unique_id,
     problem_unique_id,
     scene_unique_id,
     select_unique_id,
@@ -1479,6 +1481,39 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 out.append(("audio", signal[0]))
         return out
 
+    def picture_ready_sources(self, room_id: str, activity_id: str | None = None) -> list[tuple[str, StateSource]]:
+        """(device name, picture check) of the devices whose picture the room's Picture ready waits for: those of
+        the activity (the running one, else every device of the room) that count (their setting, else their
+        profile's)."""
+        room = self.rooms.get(room_id, {})
+        devices = room.get(CONF_DEVICES, {})
+        ids = (room.get(CONF_ACTIVITIES, {}).get(activity_id) or {}).get(CONF_DEVICES, []) if activity_id else list(devices)
+        out: list[tuple[str, StateSource]] = []
+        for device_id in ids:
+            device = devices.get(device_id)
+            if device is None:
+                continue
+            with contextlib.suppress(Exception):
+                if (source := picture_ready_source(self.hass, self.profiles, device)) is not None:
+                    out.append((self._device_name(device), source))
+        return out
+
+    def picture_ready(self, room_id: str) -> dict[str, Any]:
+        """Whether the picture is up: the activity is active and every device that counts shows its picture.
+
+        ``waiting``: the devices that do not yet; ``devices``: those that count. An activity without such a
+        device is ready as soon as it is active."""
+        state = self.activity_states.get(room_id, ACTIVITY_STATE_IDLE)
+        activity_id = self.active_activities.get(room_id)
+        sources = self.picture_ready_sources(room_id, activity_id) if activity_id else []
+        waiting = [name for name, source in sources if source.current(self.hass)[0] != GROUP_ON]
+        return {
+            "ready": state == ACTIVITY_STATE_ACTIVE and not waiting,
+            "activity": activity_id,
+            "devices": [name for name, _ in sources],
+            "waiting": waiting if state == ACTIVITY_STATE_ACTIVE else [name for name, _ in sources],
+        }
+
     def state_source(self, device: dict[str, Any]) -> StateSource | None:
         """What says a device is on (its profile, or set by hand), or None for fixed times only."""
         return effective_source(self.hass, self.profiles, device)
@@ -1819,6 +1854,7 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             switch_unique_id(room_id): {"role": "switch"},
             sensor_unique_id(room_id): {"role": "sensor"},
             select_unique_id(room_id): {"role": "select"},
+            picture_ready_unique_id(room_id): {"role": "picture_ready"},
             **{scene_unique_id(room_id, a): {"role": "scene", "activity": a} for a in room[CONF_ACTIVITIES]},
             **{problem_unique_id(room_id, k): {"role": "problem", "problem": k} for k in PROBLEMS},
         }
@@ -1826,7 +1862,7 @@ class EasyAVControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for entry in er.async_entries_for_config_entry(registry, self.entry.entry_id):
             if (info := wanted.get(entry.unique_id)) is not None:
                 created.append({"entity_id": entry.entity_id, **info})
-        created.sort(key=lambda e: (["switch", "sensor", "select", "scene", "problem"].index(e["role"]), e["entity_id"]))
+        created.sort(key=lambda e: (["switch", "sensor", "select", "scene", "picture_ready", "problem"].index(e["role"]), e["entity_id"]))
 
         used: dict[str, list[dict[str, Any]]] = {}
 

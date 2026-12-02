@@ -63,6 +63,7 @@ test("an untouched device stays byte-identical", () => {
     on_failure_on: "warn",
     on_failure_off: "warn",
     on_failure_picture: "warn",
+    picture_ready: "auto",
   });
   assert.deepEqual(applyStateForm(device, data, DETECT), device);
 });
@@ -185,4 +186,13 @@ test("measured times: suggested timeouts only where they differ", () => {
   assert.deepEqual(suggestedTimeouts({ entity_id: "remote.jvc" }, DETECT), {});
   assert.equal(seconds(42.4), "42 s");
   assert.equal(seconds(190), "3:10");
+});
+
+test("Counts for Picture ready is written only when it is not automatic", () => {
+  const device = { entity_id: "remote.jvc" } as Device;
+  const base = stateFormData(device, DETECT);
+  assert.equal(applyStateForm(device, base, DETECT).picture_ready, undefined);
+  assert.equal(applyStateForm(device, { ...base, picture_ready: "no" }, DETECT).picture_ready, false);
+  assert.equal(applyStateForm(device, { ...base, picture_ready: "yes" }, DETECT).picture_ready, true);
+  assert.equal(stateFormData({ ...device, picture_ready: false } as Device, DETECT).picture_ready, "no");
 });
