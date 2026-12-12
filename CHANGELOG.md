@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.12.50
+
+**Changed**
+- **The same layout as Easy Alerts & Popups and House Modes:** each page (a room, a device, an activity, Quick start, Detect, Profiles, Reports, Notifications, Guide) is now one card in your theme with a large title, and its panels are rounded boxes inside it, with the chevron on the left and an uppercase accent-coloured title; an open one has an accent-coloured border. In .49 every panel was a separate card with a large title, unlike the other pages.
+
 ## v2026.12.12.49
 
 **Changed**

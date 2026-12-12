@@ -11,7 +11,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../types";
 import { learnGroups, profileSummary, type ProfileView } from "./device-state";
 import type { Obj } from "./model";
-import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPageCard, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import "./ltek-form";
 import "./profile-form";
 import { t } from "./strings";
@@ -454,6 +454,7 @@ export class EasyAvControlProfiles extends LitElement {
     ltekPanelScale,
     ltekChrome,
     ltekHaLook,
+    ltekPageCard,
     css`
       :host {
         display: block;

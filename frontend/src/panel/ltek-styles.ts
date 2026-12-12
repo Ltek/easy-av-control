@@ -459,32 +459,41 @@ export const ltekHaLook = css`
     --ltek-fs-tiny: 12px;
     font-size: 14px;
   }
+  /* A page's parts: House Modes' collapsible boxes inside the page's card (ltekPageCard) */
   details.ltek-sec,
   section.ltek-sec {
-    background: var(--ha-card-background, var(--card-background-color));
-    border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color));
-    border-radius: var(--ha-card-border-radius, 12px);
-    box-shadow: var(--ha-card-box-shadow, none);
-    margin-bottom: 16px;
+    background: none;
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    box-shadow: none;
+    margin: 0 0 12px;
   }
   details.ltek-sec[open] {
-    border-color: var(--ha-card-border-color, var(--divider-color));
-    box-shadow: inset 3px 0 0 var(--accent-color, var(--primary-color)), var(--ha-card-box-shadow, 0 0 0 transparent);
+    border-color: var(--primary-color);
   }
   .ltek-sec > summary,
   .ltek-sec > .ltek-sec-head {
-    font-size: 20px;
-    font-weight: 400;
-    color: var(--ha-card-header-color, var(--primary-text-color));
-    padding: 16px;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--primary-color);
   }
   .ltek-sec > summary > ha-icon:not(.chev),
   .ltek-sec > .ltek-sec-head > ha-icon {
-    --mdc-icon-size: 24px;
+    --mdc-icon-size: 18px;
+    color: var(--primary-color);
   }
-  .chev {
-    color: var(--secondary-text-color);
-    --mdc-icon-size: 24px;
+  .ltek-sec > summary > .chev {
+    order: -1;
+    margin: 0 2px 0 0;
+    color: var(--primary-color);
+    --mdc-icon-size: 20px;
+  }
+  .ltek-sec > .ltek-body {
+    padding: 0 12px 12px;
   }
   .ltek-hint {
     color: var(--secondary-text-color);
@@ -581,6 +590,27 @@ export const ltekHaLook = css`
   }
   button.ltek-btn {
     border-color: var(--divider-color);
+  }
+`;
+
+/**
+ * A whole page (a room, a device, an activity, Detect, Profiles, Reports, Notifications, Quick start, Guide) is one
+ * Home Assistant card in the user's theme, with a large title; its parts are the boxes above. Pages only.
+ */
+export const ltekPageCard = css`
+  :host {
+    display: block;
+    box-sizing: border-box;
+    background: var(--ha-card-background, var(--card-background-color));
+    border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color));
+    border-radius: var(--ha-card-border-radius, 12px);
+    box-shadow: var(--ha-card-box-shadow, none);
+    padding: 8px 16px 16px;
+  }
+  h2 {
+    font-size: var(--ha-card-header-font-size, 24px);
+    font-weight: 400;
+    color: var(--ha-card-header-color, var(--primary-text-color));
   }
 `;
 
