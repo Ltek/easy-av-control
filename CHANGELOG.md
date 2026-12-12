@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.12.49
+
+**Changed**
+- **The configuration page looks like Home Assistant's own pages** (as House Modes' and Easy Alerts & Popups' do): each panel is a card in your theme (its background, corners, border and shadow) with a larger, normal-weight title; sub-panels are rounded boxes with an accent-coloured title; text is Home Assistant's normal size (14 px, hints 13 px); lists are one box with a line between rows; action icons are larger, with a hover highlight.
+- **Follows your theme, light or dark:** labels, hints, icons, lines and surfaces use your theme's colours instead of fixed dark ones.
+
 ## v2026.12.02.48
 
 **Fixed**

@@ -435,4 +435,153 @@ export const ltekPanelScale = css`
   }
 `;
 
+/**
+ * Home Assistant's own look (2026.12.12, as House Modes' pages and Easy Alerts & Popups' page): every section is a
+ * card in the user's theme (background, corners, border, shadow) with a large normal-case title; sub-sections are
+ * rounded boxes with an uppercase accent title; text is Home Assistant's normal size; colours come from the theme
+ * (light or dark), not fixed dark values; lists are one box with a line between rows; action icons are larger.
+ * Applied after ltekChrome on the panel's pages only (the dashboard card's editor keeps the shared look).
+ */
+export const ltekHaLook = css`
+  :host {
+    --ltek-c-label: var(--primary-text-color, #ccc);
+    --ltek-c-muted: var(--secondary-text-color, #888);
+    --ltek-c-icon: var(--secondary-text-color, #aaa);
+    --ltek-c-icon-hover: var(--primary-text-color, #fff);
+    --ltek-c-surface: var(--ha-card-background, var(--card-background-color, transparent));
+    --ltek-c-surface-raised: transparent;
+    --ltek-c-panel-border: var(--ha-card-border-color, var(--divider-color, #3a3a3a));
+    --ltek-c-border: var(--divider-color, #444);
+    --ltek-c-border-soft: var(--divider-color, #333);
+    --ltek-fs-label: 14px;
+    --ltek-fs-body: 14px;
+    --ltek-fs-small: 13px;
+    --ltek-fs-tiny: 12px;
+    font-size: 14px;
+  }
+  details.ltek-sec,
+  section.ltek-sec {
+    background: var(--ha-card-background, var(--card-background-color));
+    border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color));
+    border-radius: var(--ha-card-border-radius, 12px);
+    box-shadow: var(--ha-card-box-shadow, none);
+    margin-bottom: 16px;
+  }
+  details.ltek-sec[open] {
+    border-color: var(--ha-card-border-color, var(--divider-color));
+    box-shadow: inset 3px 0 0 var(--accent-color, var(--primary-color)), var(--ha-card-box-shadow, 0 0 0 transparent);
+  }
+  .ltek-sec > summary,
+  .ltek-sec > .ltek-sec-head {
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--ha-card-header-color, var(--primary-text-color));
+    padding: 16px;
+  }
+  .ltek-sec > summary > ha-icon:not(.chev),
+  .ltek-sec > .ltek-sec-head > ha-icon {
+    --mdc-icon-size: 24px;
+  }
+  .chev {
+    color: var(--secondary-text-color);
+    --mdc-icon-size: 24px;
+  }
+  .ltek-hint {
+    color: var(--secondary-text-color);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .ltek-hint code {
+    font-size: 12px;
+  }
+  details.ltek-sub {
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    margin: 0 0 12px;
+  }
+  details.ltek-sub[open] {
+    border-color: var(--primary-color);
+    margin: 0 0 12px;
+  }
+  .ltek-sub > summary {
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--primary-color);
+  }
+  .ltek-sub-body {
+    padding: 0 12px 12px;
+  }
+  .ltek-group {
+    font-size: 15px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--divider-color);
+  }
+  .ltek-row {
+    padding: 6px 0;
+    gap: 12px;
+  }
+  .ltek-row > label.lbl {
+    color: var(--primary-text-color);
+    font-size: 14px;
+  }
+  .ltek-row > input[type="text"],
+  .ltek-row > select,
+  textarea.ltek-text {
+    background: var(--card-background-color, #2a2a2a);
+    border-color: var(--divider-color);
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  .ltek-list {
+    gap: 0;
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .ltek-item {
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid var(--divider-color);
+    background: none;
+    padding: 12px;
+    gap: 12px;
+  }
+  .ltek-list > .ltek-item:first-child {
+    border-top: 0;
+  }
+  .ltek-item.open {
+    box-shadow: inset 3px 0 0 var(--accent-color, var(--primary-color));
+  }
+  .ltek-name {
+    font-size: 15px;
+  }
+  .ltek-subline {
+    font-size: 13px;
+    color: var(--secondary-text-color);
+  }
+  button.ltek-act,
+  button.ltek-del {
+    padding: 4px;
+    border-radius: 6px;
+    color: var(--secondary-text-color);
+  }
+  button.ltek-act ha-icon,
+  button.ltek-del ha-icon {
+    --mdc-icon-size: 24px;
+  }
+  button.ltek-act:hover {
+    color: var(--primary-text-color);
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  }
+  button.ltek-btn,
+  button.ltek-add {
+    font-size: 14px;
+    padding: 7px 12px;
+  }
+  button.ltek-btn {
+    border-color: var(--divider-color);
+  }
+`;
+
 export const REPO = "https://github.com/Ltek/easy-av-control";

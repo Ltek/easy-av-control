@@ -10,7 +10,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 
 import type { HomeAssistant } from "../types";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import type { Obj } from "./model";
 import { t } from "./strings";
 
@@ -351,6 +351,7 @@ export class EasyAvControlProfileForm extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
       :host {
         display: block;

@@ -10,7 +10,7 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import type { ProfileView } from "./panel/device-state";
 import "./panel/detect";
 import "./panel/guide";
-import { REPO, ltekChrome, ltekPanelScale, ltekTokens } from "./panel/ltek-styles";
+import { REPO, ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./panel/ltek-styles";
 import "./panel/profiles";
 import "./panel/reports";
 import "./panel/notifications";
@@ -575,6 +575,7 @@ export class EasyAvControlPanel extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
     :host {
       display: block;

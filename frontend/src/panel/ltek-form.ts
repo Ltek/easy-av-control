@@ -11,7 +11,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 
 import type { HomeAssistant } from "../types";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 
 type Obj = Record<string, unknown>;
 interface Field {
@@ -178,6 +178,7 @@ export class LtekForm extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
       :host {
         display: flex;

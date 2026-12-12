@@ -53,7 +53,7 @@ import {
 import "./flow-view";
 import { exportActivities, flowDevice, importActivities, withBefore, withFlow, withoutDevice, type Before } from "./model";
 import "./ltek-form";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import "./remote-preview";
 import { t } from "./strings";
 
@@ -2636,6 +2636,7 @@ export class EasyAvControlRoomEditor extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
     :host {
       display: block;

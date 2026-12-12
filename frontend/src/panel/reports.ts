@@ -8,7 +8,7 @@
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 
 import type { HomeAssistant } from "../types";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import {
   deviation,
   duration,
@@ -558,6 +558,7 @@ export class EasyAvControlReports extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
       :host {
         display: flex;

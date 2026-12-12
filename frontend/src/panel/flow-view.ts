@@ -13,7 +13,7 @@ import type { Room } from "./model";
 import { t } from "./strings";
 import { laneColor } from "./reports-model";
 import { FLOW_DETAILS, HEADERS, NESTED, groups, hiddenRow, rowStatuses, type Live, type Row, type RowStatus } from "./flow-live";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 
 type DeviceStates = Record<string, { group: string; value: string | null }>;
 
@@ -841,6 +841,7 @@ export class EasyAvControlFlow extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
     :host {
       display: block;

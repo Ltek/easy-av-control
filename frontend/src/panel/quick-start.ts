@@ -6,7 +6,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 
 import type { HomeAssistant } from "../types";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import { t } from "./strings";
 
 type Step = {
@@ -245,6 +245,7 @@ export class EasyAvControlQuickStart extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
       :host {
         display: flex;

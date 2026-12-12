@@ -5,7 +5,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 
 import type { HomeAssistant } from "../types";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 import type { Obj, Rooms } from "./model";
 import { t } from "./strings";
 
@@ -349,6 +349,7 @@ export class EasyAvControlDetect extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
       :host {
         display: block;

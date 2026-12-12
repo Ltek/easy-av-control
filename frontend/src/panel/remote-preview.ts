@@ -21,7 +21,7 @@ import { commandLabel } from "../labels";
 import type { HomeAssistant, RoomView } from "../types";
 import type { Room } from "./model";
 import { t } from "./strings";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 
 
 type Target = {
@@ -251,6 +251,7 @@ export class EasyAvControlRemotePreview extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
     :host {
       display: block;

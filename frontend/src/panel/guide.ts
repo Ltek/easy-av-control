@@ -4,7 +4,7 @@
  * whether it was open.
  */
 import { LitElement, css, html, type TemplateResult } from "lit";
-import { ltekChrome, ltekPanelScale, ltekTokens } from "./ltek-styles";
+import { ltekChrome, ltekHaLook, ltekPanelScale, ltekTokens } from "./ltek-styles";
 
 const DOCS = "https://github.com/Ltek/easy-av-control#readme";
 
@@ -136,6 +136,7 @@ export class EasyAvControlGuide extends LitElement {
     ltekTokens,
     ltekPanelScale,
     ltekChrome,
+    ltekHaLook,
     css`
     :host {
       display: block;

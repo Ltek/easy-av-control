@@ -1,6 +1,6 @@
 {
   "name": "easy-av-control-card",
-  "version": "2026.12.02.48",
+  "version": "2026.12.12.49",
   "private": true,
   "description": "Remote control card and configuration panel for the Easy AV Control (Ltek) integration",
   "license": "MIT",
