@@ -1,6 +1,6 @@
 # Changelog
 
-## v2026.12.13.49
+## v2026.12.13.51
 
 **Docs**
 - README: opens with what Easy AV Control is (activities and scenes for complex AV systems, with visibility and
