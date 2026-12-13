@@ -207,7 +207,7 @@ async def test_a_check_not_kept_is_not_watched_while_active(hass: HomeAssistant,
 async def test_a_quiet_problem_sensor_still_has_the_attributes_templates_read(hass: HomeAssistant, devices: Devices) -> None:
     """Notification templates read names, planned_action and planned_at: they exist (empty) while nothing is wrong."""
     await _monitor(hass, devices, _data())
-    for kind in ("on_unexpectedly", "device_lost", "picture_lost", "left_on", "device_error"):
+    for kind in ("device_on_unexpectedly", "device_lost", "picture_lost", "left_on", "device_error"):
         state = _sensor(hass, kind)
         assert state is not None and state.state == "off", kind
         for key in ("names", "devices", "entity_ids", "since", "planned_action", "planned_at"):
