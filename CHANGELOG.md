@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.13.53
+
+**Fixed**
+- **The problem sensors always have their attributes.** `planned_action`, `planned_at`, `names`, `devices`,
+  `entity_ids` and `since` (and `idle_minutes` on Left on) used to appear only while a problem lasted, so a check
+  of automations and templates reported that the notification automation reads attributes it couldn't find
+  (`planned_action` and `planned_at` of the Device on unexpectedly sensor). They are there all the time now, empty
+  while nothing is wrong. The notification messages are unchanged.
+
 ## v2026.12.13.52
 
 **Docs**

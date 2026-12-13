@@ -56,7 +56,7 @@ async def test_a_device_on_while_the_room_is_idle(hass: HomeAssistant, devices: 
     assert state.state == "on"
     assert state.attributes["entity_ids"] == [BEAMER]
     assert state.attributes["actions"] == ["turn_off", "keep_on"]
-    assert "planned_action" not in state.attributes
+    assert state.attributes["planned_action"] is None and state.attributes["planned_at"] is None
     assert events[-1]["what"] == "raised"
 
     # Notify only: nothing is turned off by itself
@@ -202,3 +202,14 @@ async def test_a_check_not_kept_is_not_watched_while_active(hass: HomeAssistant,
     assert not monitor.room_problems("wz", "picture_lost")
     state = hass.states.get("binary_sensor.av_wohnzimmer_device_on_unexpectedly")
     assert state.attributes["scope"] == "watchdog"
+
+
+async def test_a_quiet_problem_sensor_still_has_the_attributes_templates_read(hass: HomeAssistant, devices: Devices) -> None:
+    """Notification templates read names, planned_action and planned_at: they exist (empty) while nothing is wrong."""
+    await _monitor(hass, devices, _data())
+    for kind in ("on_unexpectedly", "device_lost", "picture_lost", "left_on", "device_error"):
+        state = _sensor(hass, kind)
+        assert state is not None and state.state == "off", kind
+        for key in ("names", "devices", "entity_ids", "since", "planned_action", "planned_at"):
+            assert key in state.attributes, (kind, key)
+    assert "idle_minutes" in _sensor(hass, "left_on").attributes

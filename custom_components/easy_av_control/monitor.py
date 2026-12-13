@@ -165,7 +165,19 @@ class Monitor:
         problems = self.room_problems(room_id, kind)
         room = self.coordinator.rooms.get(room_id, {})
         devices = room.get(CONF_DEVICES, {})
-        attrs: dict[str, Any] = {"scope": PROBLEM_SCOPE[kind], "actions": list(PROBLEM_ACTIONS[kind])}
+        # Always there (empty while nothing is wrong): a template or an automation that reads one is not
+        # reported as reading an attribute that doesn't exist
+        attrs: dict[str, Any] = {
+            "scope": PROBLEM_SCOPE[kind],
+            "actions": list(PROBLEM_ACTIONS[kind]),
+            "devices": [],
+            "names": [],
+            "entity_ids": [],
+            "since": None,
+            "planned_action": None,
+            "planned_at": None,
+            **({"idle_minutes": None} if kind == PROBLEM_LEFT_ON else {}),
+        }
         named = [d for d in problems if d != ROOM and d in devices]
         if named:
             attrs["devices"] = named
