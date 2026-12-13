@@ -5,16 +5,11 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.11%2B-41BDF5.svg)](https://www.home-assistant.io/)
 [![License](https://img.shields.io/github/license/Ltek/easy-av-control.svg)](LICENSE)
 
-**One button for the whole home cinema.** Activity-based AV control for Home Assistant — an open-source alternative to Logitech Harmony and Roomie Remote.
-
-Based on [AV Scenes](https://github.com/mkshb/hass-av-scenes) by mkshb (MIT). History is in [CHANGELOG.md](CHANGELOG.md).
-
-<p>
-  <img src="https://raw.githubusercontent.com/Ltek/easy-av-control/main/screenshots/card.gif" alt="The remote control card starting the Movie activity, light theme" width="49%">
-  <img src="https://raw.githubusercontent.com/Ltek/easy-av-control/main/screenshots/card-dark.gif" alt="The remote control card starting the Movie activity, dark theme" width="49%">
-</p>
+**Activities and scenes for complex AV systems, with visibility and control.** Easy AV Control is a replacement for a Logitech Harmony remote that lives in Home Assistant and builds on the audio and video integrations you already have: it finds their devices, knows what their entities mean and drives them in the right order.
 
 Easy AV Control controls the devices of a room (AV receiver, projector, TV, set-top box, lights, covers, power outlets) through named **activities** such as "TV" or "Movie". Starting an activity powers the devices it needs, waits until they are actually ready, applies sources, sound modes and volume, and runs any Home Assistant actions you attach. Switching to another activity only touches what differs; stopping shuts everything down in reverse order, with cool-down times and power outlets last.
+
+It also shows what happens: the Flow of every start and stop, live on the card, and Reports with the time each device took to come on, show a picture and lock its signal. History is in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -22,367 +17,90 @@ Easy AV Control controls the devices of a room (AV receiver, projector, TV, set-
 
 A script that switches on a receiver, a projector and a set-top box works until one of them takes longer to boot than its delay. Easy AV Control handles what such scripts get wrong:
 
+- **Finds and understands your devices.** Detect integrations lists what Home Assistant has, and built-in profiles (JVC, Lumagen, StormAudio, Harmony, Android TV, Yamaha MusicCast, Google Cast and any other media player) tell it which entity shows that a device is on, what its states mean, and where its remote, outlet and settings are. No YAML needed.
+- **Visibility.** The Flow shows every step of a start, a switch and a stop before you save and live while it runs. Reports time each device and mark when the picture and audio locked. The Watchdog notices a device left on, lost or in error.
 - **No guessed delays.** Each device is switched on once its entity is actually available. Integrations that gave up while the device had no power are reloaded instead of waiting minutes for their retry.
 - **Power outlets done right.** Devices on switched outlets boot in parallel. A projector keeps its power for its cool-down before the outlet is cut, and an outlet shared with another room stays on while that room needs it.
 - **Switching, not restarting.** Going from TV to Music switches off the projector and the set-top box, changes the receiver's input and leaves it on.
 - **One remote for every activity.** The dashboard card shows only what the running activity offers and sends volume to the receiver, channels to the set-top box and arrow keys to the Apple TV.
-- **Set up in the UI.** Devices and activities are edited in a sidebar panel with Home Assistant's own pickers; a flow view shows step by step what a start, a switch and a stop will do before you save. YAML stays available.
+- **Set up in the UI.** Devices and activities are edited in a sidebar panel with Home Assistant's own pickers. YAML stays available.
 - **Wall buttons and automations.** Every room is a switch, a select and a sensor; `toggle_activity` and `send_command` make a single push button or a volume rocker on the wall work like the remote.
 
 ---
 
 ## Screenshots
 
-Drop images into `screenshots/` and push: GitHub rebuilds this gallery by itself. The pictures show made-up
-devices, so names and values on yours will differ.
-
 <!-- SCREENSHOTS:START -->
+
+The pictures show made-up devices, so names and values on yours will differ.
+
+**See what a start does**
+
 <table>
   <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/card-dark.gif" width="100%" alt="card dark">
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-activity-running.png" width="100%" alt="The Flow of an activity: every step, in order, and where the start is right now."><br>
+      <sub>The Flow of an activity: every step, in order, and where the start is right now.</sub>
     </td>
-    <td align="center" valign="top">
-      <img src="screenshots/card-dark.png" width="100%" alt="card dark">
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-card-flow-live.png" width="100%" alt="The same Flow on the dashboard card while the room starts: what is done, what runs, what is next."><br>
+      <sub>The same Flow on the dashboard card while the room starts: what is done, what runs, what is next.</sub>
     </td>
-    <td align="center" valign="top">
-      <img src="screenshots/card-dpad-dark.png" width="100%" alt="card dpad dark">
+  </tr>
+</table>
+
+**Finds your devices**
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-quick-start.png" width="100%" alt="Quick Start checks the system and applies the automatic steps: devices found, status readable, nothing else switching them."><br>
+      <sub>Quick Start checks the system and applies the automatic steps: devices found, status readable, nothing else switching them.</sub>
     </td>
-    <td align="center" valign="top">
-      <img src="screenshots/card-dpad.png" width="100%" alt="card dpad">
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-profiles.png" width="100%" alt="Profiles tell Easy AV Control what an integration's entities say: JVC, Lumagen, StormAudio, Harmony, Android TV and more."><br>
+      <sub>Profiles tell Easy AV Control what an integration's entities say: JVC, Lumagen, StormAudio, Harmony, Android TV and more.</sub>
+    </td>
+  </tr>
+</table>
+
+**Measure and watch**
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-reports-startup.png" width="100%" alt="Reports: each start as a time line per device, with the moments the video and audio locked."><br>
+      <sub>Reports: each start as a time line per device, with the moments the video and audio locked.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-reports-devices.png" width="100%" alt="How long each device takes to come on, to show a picture and to lock its signal, run after run."><br>
+      <sub>How long each device takes to come on, to show a picture and to lock its signal, run after run.</sub>
     </td>
   </tr>
   <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/card-settings-dark.png" width="100%" alt="card settings dark">
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/panel-watchdog.png" width="100%" alt="Watchdog: a device left on, lost or in error turns on a sensor, and a notification can follow."><br>
+      <sub>Watchdog: a device left on, lost or in error turns on a sensor, and a notification can follow.</sub>
     </td>
-    <td align="center" valign="top">
-      <img src="screenshots/card-settings.png" width="100%" alt="card settings">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/card.gif" width="100%" alt="card">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/card.png" width="100%" alt="card">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/detect-dark.png" width="100%" alt="detect dark">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/detect.png" width="100%" alt="detect">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/device-dark.png" width="100%" alt="device dark">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/device-state-dark.png" width="100%" alt="device state dark">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/device-state.png" width="100%" alt="device state">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/device.png" width="100%" alt="device">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/flow-dark.png" width="100%" alt="flow dark">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/flow.png" width="100%" alt="flow">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-card-light.png" width="100%" alt="panel activity card light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-card.png" width="100%" alt="panel activity card">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-checks-light.png" width="100%" alt="panel activity checks light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-checks.png" width="100%" alt="panel activity checks">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-export-light.png" width="100%" alt="panel activity export light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-export.png" width="100%" alt="panel activity export">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-add-light.png" width="100%" alt="panel activity flow add light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-add.png" width="100%" alt="panel activity flow add">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-edit-device-light.png" width="100%" alt="panel activity flow edit device light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-edit-device.png" width="100%" alt="panel activity flow edit device">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-light.png" width="100%" alt="panel activity flow light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-options-light.png" width="100%" alt="panel activity flow options light">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow-options.png" width="100%" alt="panel activity flow options">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-flow.png" width="100%" alt="panel activity flow">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-general-edit-light.png" width="100%" alt="panel activity general edit light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-general-edit.png" width="100%" alt="panel activity general edit">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-hold.png" width="100%" alt="panel activity hold">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-light.png" width="100%" alt="panel activity light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-monitor-light.png" width="100%" alt="panel activity monitor light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-monitor.png" width="100%" alt="panel activity monitor">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-preview-light.png" width="100%" alt="panel activity preview light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-preview.png" width="100%" alt="panel activity preview">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-running-light.png" width="100%" alt="panel activity running light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-running.png" width="100%" alt="panel activity running">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-started-by-light.png" width="100%" alt="panel activity started by light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity-started-by.png" width="100%" alt="panel activity started by">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-activity.png" width="100%" alt="panel activity">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-card-editor-light.png" width="100%" alt="panel card editor light">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-card-editor.png" width="100%" alt="panel card editor">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-card-flow-light.png" width="100%" alt="panel card flow light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-card-flow-live-light.png" width="100%" alt="panel card flow live light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-card-flow-live.png" width="100%" alt="panel card flow live">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-card-flow.png" width="100%" alt="panel card flow">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-dark.png" width="100%" alt="panel dark">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-detect-light.png" width="100%" alt="panel detect light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-detect.png" width="100%" alt="panel detect">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-light.png" width="100%" alt="panel device light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-power-light.png" width="100%" alt="panel device power light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-power-off-light.png" width="100%" alt="panel device power off light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-power-off.png" width="100%" alt="panel device power off">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-power.png" width="100%" alt="panel device power">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-state-light.png" width="100%" alt="panel device state light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device-state.png" width="100%" alt="panel device state">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-device.png" width="100%" alt="panel device">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-devices-light.png" width="100%" alt="panel devices light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-devices.png" width="100%" alt="panel devices">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-guide-light.png" width="100%" alt="panel guide light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-guide.png" width="100%" alt="panel guide">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-notifications-light.png" width="100%" alt="panel notifications light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-notifications.png" width="100%" alt="panel notifications">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-draft-light.png" width="100%" alt="panel profile draft light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-draft.png" width="100%" alt="panel profile draft">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-export-light.png" width="100%" alt="panel profile export light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-export.png" width="100%" alt="panel profile export">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-form-light.png" width="100%" alt="panel profile form light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-form-status-light.png" width="100%" alt="panel profile form status light">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-form-status.png" width="100%" alt="panel profile form status">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-form.png" width="100%" alt="panel profile form">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-view-light.png" width="100%" alt="panel profile view light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profile-view.png" width="100%" alt="panel profile view">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profiles-light.png" width="100%" alt="panel profiles light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-profiles.png" width="100%" alt="panel profiles">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-quick-start-activities-light.png" width="100%" alt="panel quick start activities light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-quick-start-activities.png" width="100%" alt="panel quick start activities">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-quick-start-light.png" width="100%" alt="panel quick start light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-quick-start.png" width="100%" alt="panel quick start">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-devices-light.png" width="100%" alt="panel reports devices light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-devices.png" width="100%" alt="panel reports devices">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-entities-light.png" width="100%" alt="panel reports entities light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-entities.png" width="100%" alt="panel reports entities">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-runs-light.png" width="100%" alt="panel reports runs light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-runs.png" width="100%" alt="panel reports runs">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-startup-light.png" width="100%" alt="panel reports startup light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-reports-startup.png" width="100%" alt="panel reports startup">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-watchdog-light.png" width="100%" alt="panel watchdog light">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/panel-watchdog.png" width="100%" alt="panel watchdog">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/panel.png" width="100%" alt="panel">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/preview-dark.png" width="100%" alt="preview dark">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/preview.png" width="100%" alt="preview">
-    </td>
-    <td align="center" valign="top">
-      <img src="screenshots/profiles-dark.png" width="100%" alt="profiles dark">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <img src="screenshots/profiles.png" width="100%" alt="profiles">
-    </td>
-    <td></td>
-    <td></td>
     <td></td>
   </tr>
 </table>
+
+**The remote**
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/card-dark.gif" width="100%" alt="The dashboard card starting an activity."><br>
+      <sub>The dashboard card starting an activity.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="screenshots/card-dpad-dark.png" width="100%" alt="Arrow keys, volume and playback go to the device the running activity uses for them."><br>
+      <sub>Arrow keys, volume and playback go to the device the running activity uses for them.</sub>
+    </td>
+  </tr>
+</table>
+
 <!-- SCREENSHOTS:END -->
 
 ---
@@ -1197,8 +915,8 @@ README=1 SHOTS_PYTHON=/path/to/venv/bin/python PYTHON=/path/to/ha-venv/bin/pytho
 # Every panel page in both themes, into screenshots/ or a folder of your choice (Node, playwright-core)
 PYTHON=/path/to/ha-venv/bin/python tests/screenshots/panel_run.sh [folder]
 
-# Rebuild the gallery above from screenshots/ (GitHub does it on push, see .github/workflows/update-screenshots.yml)
-python3 scripts/update-screenshots.py
+# Rebuild the gallery above from the curated list in the script; --prune deletes the other images in screenshots/
+python3 scripts/update-screenshots.py --prune
 ```
 
 `PYTHON` needs `homeassistant` and `home-assistant-frontend`. `CHROME` can point to a Chromium of your own, and
@@ -1211,3 +929,9 @@ python3 scripts/update-screenshots.py
 - License: [MIT](LICENSE)
 - Bugs & feature requests: [GitHub Issues](https://github.com/Ltek/easy-av-control/issues)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
+
+---
+
+## Credits
+
+Started from [AV Scenes](https://github.com/mkshb/hass-av-scenes) by mkshb (MIT), and extended since. The original copyright notice is kept in [LICENSE](LICENSE).

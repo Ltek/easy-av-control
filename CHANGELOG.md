@@ -1,5 +1,15 @@
 # Changelog
 
+## v2026.12.13.49
+
+**Docs**
+- README: opens with what Easy AV Control is (activities and scenes for complex AV systems, with visibility and
+  control; a Harmony replacement that builds on the AV integrations Home Assistant already has). The large animated
+  pictures at the top are gone. The gallery shows nine pictures instead of ninety: the Flow, Quick Start and
+  Profiles, Reports, the Watchdog and the card. `scripts/update-screenshots.py` has the list; `--prune` deletes the
+  other images.
+- The credit to AV Scenes moved to a Credits section at the end.
+
 ## v2026.12.12.50
 
 **Changed**
