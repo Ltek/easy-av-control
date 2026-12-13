@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.13.52
+
+**Docs**
+- **The README is short and in the style of Plex Center and House Modes:** highlights, screenshots, terms, features
+  at a glance, a few short sections, entities and actions as tables, installation, troubleshooting. No YAML or JSON.
+- The detail moved out: `docs/REFERENCE.md` (every setting and the YAML behind the forms), `docs/HARMONY.md`
+  (coming from a Harmony remote) and `docs/DEVELOPMENT.md` (tests, build, screenshots).
+
 ## v2026.12.13.51
 
 **Docs**
