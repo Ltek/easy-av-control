@@ -252,3 +252,25 @@ async def test_picture_ready_waits_for_the_devices_that_count(hass: HomeAssistan
         assert hass.states.get(entity_id).state == "off"
     finally:
         module.picture_ready_source = original
+
+
+async def test_made_notifications_are_found_whatever_the_home_assistant_version_calls_the_blueprint_inputs(hass: HomeAssistant) -> None:
+    """Home Assistant 2026.12 renamed the automation's private ``_blueprint_inputs`` to ``raw_blueprint_inputs``:
+    the Notifications page must still list the alerts that exist."""
+    from types import SimpleNamespace
+
+    from custom_components.easy_av_control import notify
+    from homeassistant.components.automation import DATA_COMPONENT
+
+    def use(tag: str) -> dict:
+        return {"use_blueprint": {"path": notify.BLUEPRINT_PATH, "input": {"notification_id": f"{notify.ID_PREFIX}{tag}"}}}
+
+    new = SimpleNamespace(entity_id="automation.new_style", raw_blueprint_inputs=use("theater_device_lost"))
+    old = SimpleNamespace(entity_id="automation.old_style", _blueprint_inputs=use("theater_left_on"))
+    other = SimpleNamespace(entity_id="automation.other", raw_blueprint_inputs={"use_blueprint": {"path": "x.yaml", "input": {}}})
+    plain = SimpleNamespace(entity_id="automation.plain", raw_config={"alias": "x"})
+    hass.data[DATA_COMPONENT] = SimpleNamespace(entities=[new, old, other, plain])
+    hass.states.async_set("automation.new_style", "on", {"id": "123", "friendly_name": "New"})
+    made = notify.created(hass)
+    assert sorted(made) == [f"{notify.ID_PREFIX}theater_device_lost", f"{notify.ID_PREFIX}theater_left_on"]
+    assert made[f"{notify.ID_PREFIX}theater_device_lost"]["edit_id"] == "123"

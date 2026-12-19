@@ -239,13 +239,24 @@ def build(hass: HomeAssistant, room_id: str, room_name: str, kind: str, devices:
     }
 
 
+def _use_blueprint(entity: Any) -> dict[str, Any]:
+    """An automation's ``use_blueprint`` block (path and inputs), or {}. Home Assistant 2026.12 keeps it in
+    ``raw_blueprint_inputs``; before, the blueprint's own copy was ``_blueprint_inputs``; ``raw_config`` is the
+    last place it can be found."""
+    for name in ("raw_blueprint_inputs", "_blueprint_inputs", "raw_config"):
+        config = getattr(entity, name, None)
+        if isinstance(config, dict) and isinstance(config.get("use_blueprint"), dict):
+            return config["use_blueprint"]
+    return {}
+
+
 def created(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     """Offers already made: {notification ID: the automation (entity_id, edit_id, name, state)}."""
     from homeassistant.components.automation import DATA_COMPONENT
 
     out: dict[str, dict[str, Any]] = {}
     for ent in getattr(hass.data.get(DATA_COMPONENT), "entities", None) or []:
-        ub = (getattr(ent, "_blueprint_inputs", None) or {}).get("use_blueprint") or {}
+        ub = _use_blueprint(ent)
         tag = (ub.get("input") or {}).get("notification_id") or ""
         if ub.get("path") != BLUEPRINT_PATH or not tag.startswith(ID_PREFIX):
             continue

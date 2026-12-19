@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.19.54
+
+**Fixed**
+- **The Notifications page lists the alerts that exist.** On Home Assistant 2026.12 every row showed **Create**
+  even where the alert automation was already made, because Home Assistant renamed the automation's private
+  `_blueprint_inputs` to `raw_blueprint_inputs` and the page could no longer tell which automations came from
+  the Smart Repeating Alerts blueprint. It now reads either name (and the automation's own config as a last
+  resort), so made alerts show their On / Off badge and an Edit button again.
+
 ## v2026.12.13.53
 
 **Fixed**
